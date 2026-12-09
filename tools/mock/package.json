@@ -1,0 +1,8 @@
+{
+  "name": "blockspace-sdk-mock",
+  "private": true,
+  "description": "The Prism mock server the SDK tests run against (the same version backend-core's `just mock` uses).",
+  "devDependencies": {
+    "@stoplight/prism-cli": "5.14.2"
+  }
+}
