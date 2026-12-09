@@ -34,7 +34,7 @@ let mock: Awaited<ReturnType<typeof startMock>>;
 let client: Client;
 before(async () => {
   mock = await startMock();
-  client = new Client({ baseUrl: mock.url, key: "bs_sec_test", userToken: "user-token" });
+  client = new Client({ baseUrl: mock.url, key: "bs_sec_test", userToken: "user-token", staffToken: "staff-token" });
 });
 after(() => mock.stop());
 
@@ -60,6 +60,7 @@ test("wallet", async () => {
 
 test("fees", async () => {
   assert.ok((await client.btc.signet.fees.getFees()).data);
+  assert.ok((await client.btc.testnet4.psbt.estimateInscriptionPsbts({ body: { items: PSBT_REQUEST.items, fee_rate: 2.5 } })).required_sats >= 0);
 });
 
 test("inscribe on a test network", async () => {

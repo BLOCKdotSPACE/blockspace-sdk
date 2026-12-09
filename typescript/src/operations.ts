@@ -7,7 +7,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/collections/{collection_id}/media",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "collection_id"
     ],
@@ -20,7 +21,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/broadcast",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": true
@@ -31,7 +33,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/psbt/inscriptions",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": true
@@ -42,7 +45,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/brc20/tickers/{ticker}",
     "scoped": true,
     "testOnly": true,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "ticker"
     ],
@@ -55,7 +59,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/outpoints",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": true
@@ -66,7 +71,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/batches",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": true
@@ -77,7 +83,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/brc20/deploys",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": true
@@ -88,7 +95,8 @@ export const OPERATIONS = {
     "path": "/v1/keys",
     "scoped": false,
     "testOnly": false,
-    "bearer": true,
+    "keyed": false,
+    "bearer": "staff",
     "pathParams": [],
     "paged": false,
     "body": true
@@ -99,7 +107,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/collections",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": true
@@ -110,7 +119,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/auth/challenge",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": true
@@ -121,7 +131,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/media/{media_id}",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "media_id"
     ],
@@ -134,7 +145,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/collections/{collection_id}",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "collection_id"
     ],
@@ -147,7 +159,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/psbt/inscriptions/estimate",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": true
@@ -158,7 +171,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/addresses/{address}/balance",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -171,7 +185,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/addresses/{address}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -184,7 +199,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/frontier",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -195,7 +211,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/growth",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -206,7 +223,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/summary",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -217,7 +235,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/assets/{protocol}/{asset_id}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol",
       "asset_id"
@@ -231,7 +250,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/assets/{protocol}/{asset_id}/supply",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol",
       "asset_id"
@@ -245,7 +265,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/batches/{batch_id}",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "batch_id"
     ],
@@ -258,7 +279,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/batches/stats",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": false
@@ -269,7 +291,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/bitmap/bitmaps/{bitmap_number}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "bitmap_number"
     ],
@@ -282,7 +305,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/blocks/{block}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "block"
     ],
@@ -295,7 +319,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/headers/{height}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "height"
     ],
@@ -308,7 +333,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/blocks/{height}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "height"
     ],
@@ -321,7 +347,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/blocks/{height}/transactions/{tx_index}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "height",
       "tx_index"
@@ -335,7 +362,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/brc20/tokens/{tick}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "tick"
     ],
@@ -348,7 +376,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/census/blocks/{height}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "height"
     ],
@@ -361,7 +390,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/census/series",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -372,7 +402,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/census/transactions/{height}/{tx_index}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "height",
       "tx_index"
@@ -386,7 +417,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/collections/{collection_id}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "collection_id"
     ],
@@ -399,7 +431,8 @@ export const OPERATIONS = {
     "path": "/v1/keys/current",
     "scoped": false,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -410,7 +443,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/fees",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -421,7 +455,8 @@ export const OPERATIONS = {
     "path": "/v1/health",
     "scoped": false,
     "testOnly": false,
-    "bearer": false,
+    "keyed": false,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -432,7 +467,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/me",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": false
@@ -443,7 +479,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/inscriptions/{inscription_id}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "inscription_id"
     ],
@@ -456,7 +493,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/inscriptions/{inscription_id}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "inscription_id"
     ],
@@ -469,7 +507,8 @@ export const OPERATIONS = {
     "path": "/v1/keys/{key_id}",
     "scoped": false,
     "testOnly": false,
-    "bearer": true,
+    "keyed": false,
+    "bearer": "staff",
     "pathParams": [
       "key_id"
     ],
@@ -482,7 +521,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/media/{media_id}",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "media_id"
     ],
@@ -495,7 +535,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/collections/{collection_id}",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "collection_id"
     ],
@@ -508,7 +549,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/transactions/{txid}/merkle-proof",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "txid"
     ],
@@ -521,7 +563,8 @@ export const OPERATIONS = {
     "path": "/v1/openapi.json",
     "scoped": false,
     "testOnly": false,
-    "bearer": false,
+    "keyed": false,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -532,7 +575,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/transactions/{txid}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "txid"
     ],
@@ -545,7 +589,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/runes/{rune_id}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "rune_id"
     ],
@@ -558,7 +603,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/sources/{source}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "source"
     ],
@@ -571,7 +617,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/headers/tip",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -582,7 +629,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/tokens/{protocol}/{ref}",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol",
       "ref"
@@ -596,7 +644,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/addresses/{address}/balances",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -609,7 +658,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/addresses/{address}/history",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -622,7 +672,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/addresses/{address}/mempool",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -635,7 +686,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/rankings/addresses",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -646,7 +698,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/rankings/addresses/coverage",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -657,7 +710,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/addresses/{address}/transfers",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -670,7 +724,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/wallet/addresses/{address}/utxos",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "address"
     ],
@@ -683,7 +738,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/assets/{protocol}/{asset_id}/holders",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol",
       "asset_id"
@@ -697,7 +753,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/assets/{protocol}/{asset_id}/transfers",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol",
       "asset_id"
@@ -711,7 +768,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/assets",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -722,7 +780,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/batches",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": true,
     "body": false
@@ -733,7 +792,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/bitmap/transfers",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -744,7 +804,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/bitmap/bitmaps",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -755,7 +816,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/blocks",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -766,7 +828,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/blocks",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -777,7 +840,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/brc20/deploys",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": true,
     "body": false
@@ -788,7 +852,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/brc20/tokens",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -799,7 +864,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/brc20/transfers",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -810,7 +876,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/census/blocks",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -821,7 +888,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/census/residue",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -832,7 +900,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/collections",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -843,7 +912,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/envelopes",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -854,7 +924,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/rankings/heaviest",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -865,7 +936,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/inscriptions/{inscription_id}/children",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "inscription_id"
     ],
@@ -878,7 +950,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/rankings/inscriptions",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -889,7 +962,8 @@ export const OPERATIONS = {
     "path": "/v1/keys/{key_id}/events",
     "scoped": false,
     "testOnly": false,
-    "bearer": true,
+    "keyed": false,
+    "bearer": "staff",
     "pathParams": [
       "key_id"
     ],
@@ -902,7 +976,8 @@ export const OPERATIONS = {
     "path": "/v1/keys",
     "scoped": false,
     "testOnly": false,
-    "bearer": true,
+    "keyed": false,
+    "bearer": "staff",
     "pathParams": [],
     "paged": true,
     "body": false
@@ -913,7 +988,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/landmarks",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -924,7 +1000,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/media",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": true,
     "body": false
@@ -935,7 +1012,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/collections",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": true,
     "body": false
@@ -946,7 +1024,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/coverage",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -957,7 +1036,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/protocols/{protocol}/sources",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol"
     ],
@@ -970,7 +1050,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/protocols",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -981,7 +1062,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/runes/{rune_id}/holders",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "rune_id"
     ],
@@ -994,7 +1076,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/runes",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1005,7 +1088,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/rankings/sats",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1016,7 +1100,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/sources",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1027,7 +1112,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/supply",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1038,7 +1124,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/aliases",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1049,7 +1136,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/tokens/{protocol}/{ref}/operations",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [
       "protocol",
       "ref"
@@ -1063,7 +1151,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/rankings/tokens",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1074,7 +1163,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/tokens",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1085,7 +1175,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/chain/transfers",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": true,
     "body": false
@@ -1096,7 +1187,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/analytics/census/lookup",
     "scoped": true,
     "testOnly": false,
-    "bearer": false,
+    "keyed": true,
+    "bearer": null,
     "pathParams": [],
     "paged": false,
     "body": false
@@ -1107,7 +1199,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/collections/{collection_id}/media/{media_id}",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [
       "collection_id",
       "media_id"
@@ -1121,7 +1214,8 @@ export const OPERATIONS = {
     "path": "/v1/keys/{key_id}",
     "scoped": false,
     "testOnly": false,
-    "bearer": true,
+    "keyed": false,
+    "bearer": "staff",
     "pathParams": [
       "key_id"
     ],
@@ -1134,7 +1228,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/media",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": true
@@ -1145,7 +1240,8 @@ export const OPERATIONS = {
     "path": "/v1/{chain}/{network}/inscribe/auth/verify",
     "scoped": true,
     "testOnly": true,
-    "bearer": true,
+    "keyed": true,
+    "bearer": "user",
     "pathParams": [],
     "paged": false,
     "body": true

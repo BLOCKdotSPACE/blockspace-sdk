@@ -10,6 +10,10 @@ const RESOLVING: Answer = [202, { status: "resolving", retry_after: 3, request_i
 const EMPTY: Answer = [200, { ...META, data: [], next: null }];
 
 function scripted(...answers: Answer[]) {
+  return scriptedWith({}, ...answers);
+}
+
+function scriptedWith(extra: { staffToken?: string }, ...answers: Answer[]) {
   const seen: { url: URL; init: RequestInit }[] = [];
   const sleeps: number[] = [];
   const fetch_ = async (url: string | URL | Request, init?: RequestInit) => {
@@ -27,6 +31,7 @@ function scripted(...answers: Answer[]) {
     maxResolveWait: 10,
     fetch: fetch_ as typeof fetch,
     sleep: async (s) => void sleeps.push(s),
+    ...extra,
   });
   return { client, seen, sleeps };
 }
@@ -107,4 +112,52 @@ test("error envelope fields", async () => {
 test("an error without the envelope", async () => {
   const { client } = scripted([502, "bad gateway"]);
   await assert.rejects(client.btc.mainnet.fees.getFees(), (e: unknown) => e instanceof BlockspaceError && e.code === "http_502");
+});
+
+test("credentials only where the contract asks", async () => {
+  const { client, seen } = scriptedWith({ staffToken: "staff-jwt" }, [200, { status: "ok" }], [200, { data: [], next: null }]);
+  await client.platform.getHealth();
+  assert.equal(header(seen[0]!.init, "X-Blockspace-Key"), undefined);
+  assert.equal(header(seen[0]!.init, "authorization"), undefined);
+  await client.platform.listKeys();
+  assert.equal(header(seen[1]!.init, "authorization"), "Bearer staff-jwt"); // the staff token, not the user's
+  assert.equal(header(seen[1]!.init, "X-Blockspace-Key"), undefined);
+  assert.equal(seen[1]!.init.redirect, "error");
+});
+
+test("next must be a path", async () => {
+  for (const bad of ["https://evil.example/steal", "//evil.example/steal", "v1/x"]) {
+    const { client, seen } = scripted([200, { ...META, data: [block(1)], next: bad }]);
+    await assert.rejects(
+      (async () => { for await (const _ of client.btc.mainnet.chain.listBlocks.iter()) void _; })(),
+      (e: unknown) => e instanceof BlockspaceError && e.code === "invalid_next",
+    );
+    assert.equal(seen.length, 1);
+  }
+});
+
+test("a repeated next stops", async () => {
+  const next = "/v1/btc/mainnet/chain/blocks?cursor=same";
+  const { client } = scripted([200, { ...META, data: [block(2)], next }], [200, { ...META, data: [block(1)], next }]);
+  await assert.rejects((async () => { for await (const _ of client.btc.mainnet.chain.listBlocks.iter()) void _; })(), BlockspaceError);
+});
+
+for (const value of ["0", "nan", "-5", "Wed, 21 Oct 2015 07:28:00 GMT"]) {
+  test(`Retry-After ${value} is still bounded`, async () => {
+    const odd: Answer = [202, { status: "resolving", retry_after: 1, request_id: "r" }, { "Retry-After": value }];
+    const { client, sleeps } = scripted(...Array.from({ length: 40 }, () => odd));
+    await assert.rejects(client.btc.mainnet.analytics.listLandmarks(), ResolvingTimeout);
+    assert.ok(sleeps.every((s) => s >= 1) && sleeps.reduce((a, b) => a + b, 0) <= 10);
+  });
+}
+
+test("a non-JSON success is an error", async () => {
+  const { client } = scripted([200, "<html>"]);
+  await assert.rejects(client.btc.mainnet.fees.getFees(), (e: unknown) => e instanceof BlockspaceError && e.code === "invalid_response");
+});
+
+test("type-level: no body where the contract has none", () => {
+  const { client } = scripted();
+  // @ts-expect-error getHealth takes no body
+  void (() => client.platform.getHealth({ body: { junk: 1 } }));
 });

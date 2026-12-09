@@ -31,11 +31,13 @@ type Parameters_<K extends OperationId> = operations[K]["parameters"];
 type OrEmpty<T> = [T] extends [never] ? {} : T;
 type PathOf<K extends OperationId> = Parameters_<K> extends { path: infer P } ? OrEmpty<Omit<NonNullable<P>, "chain" | "network">> : {};
 type QueryOf<K extends OperationId> = Parameters_<K> extends { query?: infer Q } ? OrEmpty<NonNullable<Q>> : {};
-type BodyOf<K extends OperationId> = operations[K] extends { requestBody: { content: { "application/json": infer B } } }
-  ? { body: B }
-  : operations[K] extends { requestBody?: { content: { "application/json": infer B } } }
-    ? { body?: B }
-    : {};
+type BodyOf<K extends OperationId> = [NonNullable<operations[K]["requestBody"]>] extends [never]
+  ? {}
+  : operations[K] extends { requestBody: { content: { "application/json": infer B } } }
+    ? { body: B }
+    : operations[K] extends { requestBody?: { content: { "application/json": infer B } } }
+      ? { body?: B }
+      : {};
 /** Path parameters (other than chain and network), query parameters and `body`, in one object. */
 export type ArgsOf<K extends OperationId> = PathOf<K> & QueryOf<K> & BodyOf<K>;
 type JsonOf<R> = R extends { content: { "application/json": infer J } } ? J : undefined;
@@ -49,7 +51,11 @@ export type ResultOf<K extends OperationId> = operations[K]["responses"] extends
   : never;
 type ItemOf<K extends OperationId> = ResultOf<K> extends { data: (infer I)[] } ? I : never;
 
-type CallArgs<K extends OperationId> = {} extends ArgsOf<K> ? [args?: ArgsOf<K>] : [args: ArgsOf<K>];
+type CallArgs<K extends OperationId> = [keyof ArgsOf<K>] extends [never]
+  ? []
+  : {} extends ArgsOf<K>
+    ? [args?: ArgsOf<K>]
+    : [args: ArgsOf<K>];
 
 /** One operation: call it for one answer. */
 export type Method<K extends OperationId> = ((...args: CallArgs<K>) => Promise<ResultOf<K>>) &
@@ -88,7 +94,10 @@ export type NetworkApi<Net extends NetworkName> = {
 
 // ── errors ─────────────────────────────────────────────────────────────────
 
-/** An error answer: `{"error": {"code", "message", "request_id", "details"?}}`. Branch on `code`. */
+/**
+ * An error answer: `{"error": {"code", "message", "request_id", "details"?}}`. Branch on `code`.
+ * Status 0 is the SDK's own refusal (`invalid_next`), not an answer.
+ */
 export class BlockspaceError extends Error {
   constructor(
     readonly status: number,
@@ -118,8 +127,12 @@ export interface ClientOptions {
   baseUrl: string;
   /** A publishable (`bs_pub_`) or secret (`bs_sec_`) key. Secret keys never belong in a browser. */
   key?: string;
-  /** `Authorization: Bearer` on routes that take one: the end user's token on `inscribe`, a staff token on `/v1/keys`. */
+  /** The end user's token, sent as `Authorization: Bearer` on `inscribe` routes only. */
   userToken?: string;
+  /** A staff developer's Authentik token, sent as `Authorization: Bearer` on `/v1/keys` only. */
+  staffToken?: string;
+  /** Per-request timeout in milliseconds. Default 30000. */
+  timeoutMs?: number;
   /** Total seconds to keep retrying a `202 resolving` read. Default 60. */
   maxResolveWait?: number;
   /** Defaults to the global fetch. */
@@ -139,8 +152,15 @@ export class Client {
   /** Contract, health and API keys (no network). */
   readonly platform: InGroup<"platform", false, never>;
 
-  constructor(readonly options: ClientOptions) {
+  // Private, so logging the client never prints the key or a token.
+  readonly #options: ClientOptions;
+
+  constructor(options: ClientOptions) {
     if (!options.baseUrl) throw new TypeError("baseUrl is required");
+    this.#options = { ...options };
+    if (options.key?.startsWith("bs_sec_") && typeof (globalThis as { document?: unknown }).document !== "undefined") {
+      console.warn("blockspace: a secret key (bs_sec_) in a browser; use a publishable key (bs_pub_) there");
+    }
     const network = <N extends NetworkName>(name: N): NetworkApi<N> => {
       if (!(NETWORKS as readonly string[]).includes(name)) {
         throw new TypeError(`unknown network ${JSON.stringify(name)}; one of ${NETWORKS.join(", ")}`);
@@ -158,7 +178,7 @@ export class Client {
 
   /** A client like this one that acts for another end user. */
   withUserToken(userToken: string): Client {
-    return new Client({ ...this.options, userToken });
+    return new Client({ ...this.#options, userToken });
   }
 
   /** Low-level: one operation by its contract id. */
@@ -193,38 +213,54 @@ export class Client {
 
   /** Low-level: GET a `next` link with an operation's credentials. */
   async follow<K extends OperationId>(id: K, next: string): Promise<ResultOf<K>> {
+    // `next` is a path on this API; anything else could carry the key elsewhere.
+    if (!next.startsWith("/") || next.startsWith("//")) {
+      throw new BlockspaceError(0, "invalid_next", `refusing to follow next=${JSON.stringify(next.slice(0, 100))}: not a path`);
+    }
     return (await this.request(OPERATIONS[id], next, undefined)) as ResultOf<K>;
   }
 
   private async request(op: Operation, pathAndQuery: string, body: unknown): Promise<unknown> {
-    const fetch_ = this.options.fetch ?? globalThis.fetch;
-    const sleep = this.options.sleep ?? ((s: number) => new Promise<void>((r) => setTimeout(r, s * 1000)));
-    const maxWait = this.options.maxResolveWait ?? 60;
+    const o = this.#options;
+    const fetch_ = o.fetch ?? globalThis.fetch;
+    const sleep = o.sleep ?? ((s: number) => new Promise<void>((r) => setTimeout(r, s * 1000)));
+    const maxWait = o.maxResolveWait ?? 60;
+    // Each route gets only the credentials its contract security names.
     const headers: Record<string, string> = { accept: "application/json" };
-    if (this.options.key) headers[KEY_HEADER] = this.options.key;
-    if (op.bearer && this.options.userToken) headers["authorization"] = `Bearer ${this.options.userToken}`;
+    if (op.keyed && o.key) headers[KEY_HEADER] = o.key;
+    const token = op.bearer === "user" ? o.userToken : op.bearer === "staff" ? o.staffToken : undefined;
+    if (token) headers["authorization"] = `Bearer ${token}`;
     if (body !== undefined) headers["content-type"] = "application/json";
-    const url = this.options.baseUrl.replace(/\/+$/, "") + pathAndQuery;
+    const url = o.baseUrl.replace(/\/+$/, "") + pathAndQuery;
     let waited = 0;
-    for (;;) {
+    for (let attempt = 0; attempt < MAX_RESOLVE_ATTEMPTS; attempt++) {
       const response = await fetch_(url, {
         method: op.method.toUpperCase(),
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        // A redirect would carry X-Blockspace-Key to wherever it points.
+        redirect: "error",
+        signal: AbortSignal.timeout(o.timeoutMs ?? 30000),
       });
       const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
       if (response.status === 202) {
-        const wait = retryAfter ?? 1;
-        if (waited + wait > maxWait) throw new ResolvingTimeout(response.headers.get("x-request-id"), waited, retryAfter);
         await response.body?.cancel();
+        const wait = Math.max(retryAfter ?? 1, 1);
+        if (waited + wait > maxWait) throw new ResolvingTimeout(response.headers.get("x-request-id"), waited, retryAfter);
         await sleep(wait);
         waited += wait;
         continue;
       }
       const text = await response.text();
       if (response.status >= 400) throw errorFrom(response, text, retryAfter);
-      return text ? JSON.parse(text) : undefined;
+      if (!text) return undefined;
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new BlockspaceError(response.status, "invalid_response", "the answer is not JSON", response.headers.get("x-request-id"));
+      }
     }
+    throw new ResolvingTimeout(null, waited, null);
   }
 }
 
@@ -234,15 +270,22 @@ type Operation = {
   readonly path: string;
   readonly scoped: boolean;
   readonly testOnly: boolean;
-  readonly bearer: boolean;
+  readonly keyed: boolean;
+  readonly bearer: "user" | "staff" | null;
   readonly pathParams: readonly string[];
   readonly paged: boolean;
   readonly body: boolean;
 };
 
+/** A 202 is retried at least a second apart and at most this many times, besides the maxResolveWait bound. */
+const MAX_RESOLVE_ATTEMPTS = 30;
+
+/** Seconds from Retry-After (delta-seconds or HTTP-date), or null. */
 function parseRetryAfter(raw: string | null): number | null {
-  if (raw === null || !/^\d+$/.test(raw.trim())) return null;
-  return Number(raw.trim());
+  if (raw === null || raw.trim() === "") return null;
+  const n = Number(raw.trim());
+  const seconds = Number.isNaN(n) ? (Date.parse(raw) - Date.now()) / 1000 : n;
+  return Number.isFinite(seconds) ? Math.max(seconds, 0) : null;
 }
 
 function errorFrom(response: Response, text: string, retryAfter: number | null): BlockspaceError {
@@ -263,10 +306,13 @@ function method<K extends OperationId>(client: Client, id: K, chain: string | nu
   if (!OPERATIONS[id].paged) return call as unknown as Method<K>;
   async function* pages(args?: ArgsOf<K>): AsyncGenerator<ResultOf<K>> {
     let page = await call(args);
+    const seen = new Set<string>();
     for (;;) {
       yield page;
       const next = (page as unknown as { next?: string | null }).next;
       if (typeof next !== "string" || next === "") return;
+      if (seen.has(next)) throw new BlockspaceError(0, "invalid_next", `the server repeated next=${JSON.stringify(next.slice(0, 100))}`);
+      seen.add(next);
       page = await client.follow(id, next);
     }
   }
