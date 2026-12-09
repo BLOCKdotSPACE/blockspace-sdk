@@ -5,10 +5,11 @@
     for block in client.btc.mainnet.chain.list_blocks.iter(limit=100):
         ...
 
-It picks the network (there is no default), sends the key and the optional
-bearer token, retries `202 resolving` answers after their Retry-After within a
-bound, follows `next` for paging, and turns every error answer into
-BlockspaceError.
+It picks the network (there is no default), sends the key and the bearer
+token only to the routes that take them, retries `202 resolving` answers after
+their Retry-After within a bound, follows `next` for paging, and turns every
+error answer into BlockspaceError. The attributes are dynamic at runtime;
+their types come from the generated `_surface` Protocols.
 """
 
 from __future__ import annotations
@@ -17,30 +18,37 @@ import importlib
 import inspect
 import time
 from collections.abc import Callable, Iterator
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
-from ._errors import BlockspaceError, ResolvingTimeout
+import httpx
+
+from ._errors import BlockspaceError, ResolvingTimeout, parse_retry_after
 from ._generated.client import Client as _HttpClient
 from ._generated.types import Response
 from ._operations import OPERATIONS, Op
 
 if TYPE_CHECKING:
     from ._psbt import PsbtPlan
+    from ._surface import NetworkApi, PlatformGroup, TestNetworkApi
 
 NETWORKS = ("mainnet", "testnet4", "signet")
-CHAINS = ("btc",)
 KEY_HEADER = "X-Blockspace-Key"
+# A 202 is retried at least a second apart and at most this many times, on top
+# of the max_resolve_wait bound, whatever Retry-After says.
+MIN_RESOLVE_SLEEP = 1.0
+MAX_RESOLVE_ATTEMPTS = 30
 
 
 class Client:
     """Entry point. `key` is a publishable (bs_pub_) or secret (bs_sec_) API key.
 
-    `user_token` is sent as `Authorization: Bearer` on the routes that take one:
-    the end user's token on `inscribe`, a staff developer's Authentik token on
-    `/v1/keys`. Per user, prefer `client.with_user_token(token)`.
+    `user_token`: the end user's token, sent as `Authorization: Bearer` on
+    `inscribe` routes (per user, prefer `client.with_user_token(token)`).
+    `staff_token`: a staff developer's Authentik token, sent only on `/v1/keys`.
 
     A read that answers `202 resolving` is retried after its Retry-After, for
     at most `max_resolve_wait` seconds in all; then ResolvingTimeout is raised.
+    The client is synchronous; close it (or use it as a context manager).
     """
 
     def __init__(
@@ -49,39 +57,36 @@ class Client:
         key: str | None = None,
         *,
         user_token: str | None = None,
+        staff_token: str | None = None,
         timeout: float = 30.0,
         max_resolve_wait: float = 60.0,
         sleep: Callable[[float], None] = time.sleep,
         httpx_args: dict[str, Any] | None = None,
     ) -> None:
-        import httpx
-
-        headers = {KEY_HEADER: key} if key else {}
         self._base_url = base_url
         self._key = key
+        self._tokens = {"user": user_token, "staff": staff_token}
         self._timeout = timeout
         self._httpx_args = httpx_args
-
-        def http(extra: dict[str, str]) -> _HttpClient:
-            return _HttpClient(
-                base_url=base_url,
-                headers={**headers, **extra},
-                timeout=httpx.Timeout(timeout),
-                httpx_args=httpx_args or {},
-            )
-
-        self._http = http({})
-        self._bearer_http = http({"Authorization": f"Bearer {user_token}"}) if user_token else None
+        self._clients: dict[tuple[bool, str | None], _HttpClient] = {}
         self.max_resolve_wait = max_resolve_wait
         self._sleep = sleep
-        self.platform = Group(self, "platform", None, None)
+
+    def __repr__(self) -> str:
+        return f"<blockspace.Client {self._base_url}>"  # never the key or a token
+
+    @property
+    def platform(self) -> PlatformGroup:
+        """Contract, health and API keys (no network)."""
+        return cast("PlatformGroup", Group(self, "platform", None, None))
 
     def with_user_token(self, user_token: str) -> Client:
-        """A client like this one that acts for another end user."""
+        """A client like this one that acts for another end user (its own connections; close it)."""
         return Client(
             self._base_url,
             self._key,
             user_token=user_token,
+            staff_token=self._tokens["staff"],
             timeout=self._timeout,
             max_resolve_wait=self.max_resolve_wait,
             sleep=self._sleep,
@@ -93,9 +98,9 @@ class Client:
         return Chain(self, "btc")
 
     def close(self) -> None:
-        for http in (self._http, self._bearer_http):
-            if http is not None:
-                http.get_httpx_client().close()
+        for http in self._clients.values():
+            http.get_httpx_client().close()
+        self._clients.clear()
 
     def __enter__(self) -> Client:
         return self
@@ -105,8 +110,8 @@ class Client:
 
     # -- the one request path every operation takes ------------------------
 
-    def _call(self, op: Op, name: str, chain: str | None, network: str | None, kwargs: dict[str, Any]) -> Any:
-        module = _module(op, name)
+    def _call(self, op: Op, chain: str | None, network: str | None, kwargs: dict[str, Any]) -> Any:
+        module = _module(op)
         http = self._http_for(op)
         if "body" in kwargs:
             kwargs["body"] = _as_model(module.sync_detailed, kwargs["body"])
@@ -114,8 +119,12 @@ class Client:
             kwargs = {"chain": chain, "network": network, **kwargs}
         return self._resolve(lambda: module.sync_detailed(client=http, **kwargs))
 
-    def _follow(self, op: Op, name: str, next_path: str) -> Any:
-        module = _module(op, name)
+    def _follow(self, op: Op, next_path: str) -> Any:
+        # `next` is a path on this API; anything else (another host, a scheme)
+        # would carry the key there, so it is refused.
+        if not next_path.startswith("/") or next_path.startswith("//"):
+            raise BlockspaceError(0, "invalid_next", f"refusing to follow next={next_path[:100]!r}: not a path")
+        module = _module(op)
         http = self._http_for(op)
         # The generated module's own parser, so a followed page is the same model type.
         return self._resolve(
@@ -123,23 +132,36 @@ class Client:
         )
 
     def _http_for(self, op: Op) -> _HttpClient:
-        return self._bearer_http if op.bearer and self._bearer_http is not None else self._http
+        """One generated client per credential set, so each route gets only its own."""
+        token = self._tokens[op.bearer] if op.bearer else None
+        slot = (op.keyed and self._key is not None, op.bearer if token else None)
+        if slot not in self._clients:
+            headers = {}
+            if slot[0]:
+                headers[KEY_HEADER] = cast(str, self._key)
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+            args = dict(self._httpx_args or {})  # the generated client never follows redirects
+            self._clients[slot] = _HttpClient(
+                base_url=self._base_url, headers=headers, timeout=httpx.Timeout(self._timeout), httpx_args=args
+            )
+        return self._clients[slot]
 
     def _resolve(self, send: Callable[[], Response[Any]]) -> Any:
         waited = 0.0
-        while True:
+        for _ in range(MAX_RESOLVE_ATTEMPTS):
             response = send()
             status = int(response.status_code)
             if status != 202:
-                break
-            retry_after = _retry_after(response)
-            if waited + retry_after > self.max_resolve_wait:
+                if status >= 400:
+                    raise BlockspaceError.from_response(response)
+                return response.parsed
+            wait = max(parse_retry_after(response.headers.get("Retry-After")) or 0.0, MIN_RESOLVE_SLEEP)
+            if waited + wait > self.max_resolve_wait:
                 raise ResolvingTimeout(response, waited)
-            self._sleep(retry_after)
-            waited += retry_after
-        if status >= 400:
-            raise BlockspaceError.from_response(response)
-        return response.parsed
+            self._sleep(wait)
+            waited += wait
+        raise ResolvingTimeout(response, waited)
 
 
 class Chain:
@@ -148,22 +170,26 @@ class Chain:
         self._chain = chain
 
     @property
-    def mainnet(self) -> Network:
-        return Network(self._client, self._chain, "mainnet")
+    def mainnet(self) -> NetworkApi:
+        return cast("NetworkApi", Network(self._client, self._chain, "mainnet"))
 
     @property
-    def testnet4(self) -> Network:
-        return Network(self._client, self._chain, "testnet4")
+    def testnet4(self) -> TestNetworkApi:
+        return cast("TestNetworkApi", Network(self._client, self._chain, "testnet4"))
 
     @property
-    def signet(self) -> Network:
-        return Network(self._client, self._chain, "signet")
+    def signet(self) -> TestNetworkApi:
+        return cast("TestNetworkApi", Network(self._client, self._chain, "signet"))
 
-    def network(self, name: str) -> Network:
+    @overload
+    def network(self, name: Literal["testnet4", "signet"]) -> TestNetworkApi: ...
+    @overload
+    def network(self, name: str) -> NetworkApi: ...
+    def network(self, name: str) -> NetworkApi:
         """The network by name, for code that reads it from configuration."""
         if name not in NETWORKS:
             raise ValueError(f"unknown network {name!r}; one of {', '.join(NETWORKS)}")
-        return Network(self._client, self._chain, name)
+        return cast("NetworkApi", Network(self._client, self._chain, name))
 
 
 class Network:
@@ -176,9 +202,10 @@ class Network:
         self.name = network
 
     def __getattr__(self, group: str) -> Group:
-        if group.startswith("_") or not any(o.group == group and o.scoped for o in OPERATIONS.values()):
+        ops = [o for o in OPERATIONS.values() if o.group == group and o.scoped]
+        if group.startswith("_") or not ops:
             raise AttributeError(group)
-        if self.name == "mainnet" and all(o.test_only for o in OPERATIONS.values() if o.group == group):
+        if self.name == "mainnet" and all(o.test_only for o in ops):
             raise AttributeError(f"{group} is not offered on mainnet (test networks only)")
         return Group(self._client, group, self.chain_name, self.name)
 
@@ -189,7 +216,7 @@ class Network:
         """Build unsigned inscription PSBTs (see PsbtPlan)."""
         from ._psbt import PsbtPlan
 
-        return PsbtPlan(self, self.psbt.build_inscription_psbts(body=request))
+        return PsbtPlan(cast("NetworkApi", self), self.psbt.build_inscription_psbts(body=request))
 
 
 class Group:
@@ -205,36 +232,39 @@ class Group:
             raise AttributeError(f"{self._group} has no operation {name!r}")
         if op.test_only and self._network == "mainnet":
             raise AttributeError(f"{name} is not offered on mainnet (test networks only)")
-        return Operation(self._client, op, name, self._chain, self._network)
+        return Operation(self._client, op, self._chain, self._network)
 
     def __dir__(self) -> list[str]:
         return [n for n, o in OPERATIONS.items() if o.group == self._group and o.scoped == (self._chain is not None)]
 
 
 class Operation:
-    """One operation. Call it for one answer; `.iter()` on list routes yields
-    the items of every page, following `next` until it is null."""
+    """One operation. Call it for one answer; on list routes `.pages()` yields
+    every page and `.iter()` every item, following `next` until it is null."""
 
-    def __init__(self, client: Client, op: Op, name: str, chain: str | None, network: str | None) -> None:
+    def __init__(self, client: Client, op: Op, chain: str | None, network: str | None) -> None:
         self._client = client
         self._op = op
-        self._name = name
         self._chain = chain
         self._network = network
 
     def __call__(self, **kwargs: Any) -> Any:
-        return self._client._call(self._op, self._name, self._chain, self._network, kwargs)
+        return self._client._call(self._op, self._chain, self._network, kwargs)
 
     def pages(self, **kwargs: Any) -> Iterator[Any]:
         if not self._op.paged:
-            raise TypeError(f"{self._name} does not return pages")
+            raise TypeError(f"{self._op.module} does not return pages")
         page = self(**kwargs)
+        seen: set[str] = set()
         while True:
             yield page
             nxt = page.next_
             if not isinstance(nxt, str) or not nxt:
                 return
-            page = self._client._follow(self._op, self._name, nxt)
+            if nxt in seen:
+                raise BlockspaceError(0, "invalid_next", f"the server repeated next={nxt[:100]!r}")
+            seen.add(nxt)
+            page = self._client._follow(self._op, nxt)
 
     def iter(self, **kwargs: Any) -> Iterator[Any]:
         for page in self.pages(**kwargs):
@@ -242,12 +272,12 @@ class Operation:
 
     @property
     def __doc__(self) -> str | None:  # type: ignore[override]
-        doc: str | None = _module(self._op, self._name).sync_detailed.__doc__
+        doc: str | None = _module(self._op).sync_detailed.__doc__
         return doc
 
 
-def _module(op: Op, name: str) -> Any:
-    return importlib.import_module(f"blockspace._generated.api.{op.group}.{name}")
+def _module(op: Op) -> Any:
+    return importlib.import_module(f"blockspace._generated.api.{op.group}.{op.module}")
 
 
 def _as_model(fn: Callable[..., Any], body: Any) -> Any:
@@ -258,13 +288,3 @@ def _as_model(fn: Callable[..., Any], body: Any) -> Any:
     if isinstance(model, str):
         model = fn.__globals__[model]
     return model.from_dict(body) if hasattr(model, "from_dict") else body
-
-
-def _retry_after(response: Response[Any]) -> float:
-    raw = response.headers.get("Retry-After")
-    try:
-        return max(float(raw), 0.0) if raw is not None else 1.0
-    except ValueError:
-        return 1.0
-
-

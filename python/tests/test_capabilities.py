@@ -34,7 +34,7 @@ ADDRESS = "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqzhw5jh"
 
 @pytest.fixture
 def client(mock_url):
-    with Client(mock_url, key="bs_sec_test", user_token="user-token") as c:
+    with Client(mock_url, key="bs_sec_test", user_token="user-token", staff_token="staff-token") as c:
         yield c
 
 

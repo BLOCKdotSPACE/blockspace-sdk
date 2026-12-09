@@ -3,7 +3,24 @@
 from __future__ import annotations
 
 import json
+import math
+import time
+from email.utils import parsedate_to_datetime
 from typing import Any
+
+
+def parse_retry_after(raw: str | None) -> float | None:
+    """Seconds from a Retry-After header (delta-seconds or HTTP-date); None if absent or unusable."""
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        try:
+            value = parsedate_to_datetime(raw).timestamp() - time.time()
+        except (TypeError, ValueError):
+            return None
+    return max(value, 0.0) if math.isfinite(value) else None
 
 
 class BlockspaceError(Exception):
@@ -11,7 +28,9 @@ class BlockspaceError(Exception):
 
     `code` is the stable reason (`scope_missing`, `rate_limited`, ...); branch
     on it, not on `message`. `retry_after` is set when the answer carried a
-    Retry-After header (429, 503).
+    Retry-After header (429, 503). `details` is code-specific (for example the
+    per-transaction results of a partly failed broadcast). Status 0 is the
+    SDK's own refusal (`invalid_next`), not an answer.
     """
 
     def __init__(
@@ -51,7 +70,7 @@ class BlockspaceError(Exception):
             message,
             request_id,
             details,
-            float(retry_after) if retry_after and retry_after.isdigit() else None,
+            parse_retry_after(retry_after),
         )
 
 
@@ -59,12 +78,11 @@ class ResolvingTimeout(BlockspaceError):
     """The read was still `202 resolving` when Client.max_resolve_wait ran out."""
 
     def __init__(self, response: Any, waited: float) -> None:
-        retry_after = response.headers.get("Retry-After")
         super().__init__(
             202,
             "resolving",
             f"still resolving after {waited:g}s of retries",
             response.headers.get("X-Request-Id"),
             None,
-            float(retry_after) if retry_after and retry_after.isdigit() else None,
+            parse_retry_after(response.headers.get("Retry-After")),
         )

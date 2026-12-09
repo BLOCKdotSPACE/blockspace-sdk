@@ -20,14 +20,14 @@ from typing import TYPE_CHECKING
 from ._generated.models import BroadcastResult, PsbtInscriptionPlan
 
 if TYPE_CHECKING:
-    from ._client import Network
+    from ._surface import NetworkApi
 
 Signer = Callable[[list[str], "PsbtPlan"], Sequence[str]]
 _HEX = re.compile(r"^(?:[0-9a-fA-F]{2})+$")
 
 
 class PsbtPlan:
-    def __init__(self, network: Network, plan: PsbtInscriptionPlan) -> None:
+    def __init__(self, network: NetworkApi, plan: PsbtInscriptionPlan) -> None:
         self.network = network
         self.plan = plan
 

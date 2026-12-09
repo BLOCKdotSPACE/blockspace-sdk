@@ -36,6 +36,7 @@ def scripted(*answers):
     return client, seen, sleeps
 
 
+EMPTY = (200, {**PAGE, "data": [], "next": None}, {})
 RESOLVING = (202, {"status": "resolving", "retry_after": 3, "request_id": "r"}, {"Retry-After": "3"})
 LANDMARKS = (200, {**PAGE, "data": [], "next": None}, {})
 
@@ -70,10 +71,58 @@ def test_path_and_headers():
 
 
 def test_with_user_token():
-    client, _, _ = scripted()
-    other = client.with_user_token("other")
-    assert other._bearer_http._headers["Authorization"] == "Bearer other"
-    assert client._bearer_http._headers["Authorization"] == "Bearer tok"
+    client, seen, _ = scripted(EMPTY)
+    client.with_user_token("other").btc.signet.inscribe.list_batches()
+    assert seen[0].headers["Authorization"] == "Bearer other"
+
+
+def test_credentials_only_where_the_contract_asks():
+    client, seen, _ = scripted((200, {"status": "ok"}, {}), EMPTY)
+    client._tokens["staff"] = "staff-jwt"
+    try:
+        client.platform.get_health()
+    except Exception:
+        pass  # the scripted body is not a full Health; only the request matters
+    assert "X-Blockspace-Key" not in seen[0].headers and "Authorization" not in seen[0].headers
+    client.platform.list_keys()
+    assert seen[1].headers["Authorization"] == "Bearer staff-jwt"  # the staff token, not the user's
+    assert "X-Blockspace-Key" not in seen[1].headers
+
+
+def test_every_operation_resolves_to_its_generated_module():
+    from blockspace._client import _module
+    from blockspace._operations import OPERATIONS
+
+    for op in OPERATIONS.values():
+        assert callable(_module(op).sync_detailed)
+
+
+def test_next_must_be_a_path():
+    for bad in ("https://evil.example/steal", "//evil.example/steal", "v1/x"):
+        client, seen, _ = scripted((200, {**PAGE, "data": [block(1)], "next": bad}, {}))
+        with pytest.raises(BlockspaceError) as err:
+            list(client.btc.mainnet.chain.list_blocks.iter())
+        assert err.value.code == "invalid_next"
+        assert len(seen) == 1  # nothing was sent anywhere else
+
+
+def test_repeated_next_stops():
+    nxt = "/v1/btc/mainnet/chain/blocks?cursor=same"
+    client, _, _ = scripted(
+        (200, {**PAGE, "data": [block(2)], "next": nxt}, {}),
+        (200, {**PAGE, "data": [block(1)], "next": nxt}, {}),
+    )
+    with pytest.raises(BlockspaceError):
+        list(client.btc.mainnet.chain.list_blocks.iter())
+
+
+@pytest.mark.parametrize("value", ["0", "nan", "-5", "soon", "Wed, 21 Oct 2015 07:28:00 GMT"])
+def test_odd_retry_after_is_still_bounded(value):
+    odd = (202, {"status": "resolving", "retry_after": 1, "request_id": "r"}, {"Retry-After": value})
+    client, seen, sleeps = scripted(*[odd] * 40)
+    with pytest.raises(ResolvingTimeout):
+        client.btc.mainnet.analytics.list_landmarks()
+    assert all(s >= 1 for s in sleeps) and sum(sleeps) <= 10
 
 
 def test_retries_202_after_retry_after():
