@@ -27,7 +27,7 @@ generate: tools
 check-drift: generate
     cd contract && sha256sum -c platform.openapi.yaml.sha256
     git add -N .
-    git diff --exit-code --stat || { echo "::error::generated code is stale: run 'just generate' and commit"; exit 1; }
+    git diff --exit-code --stat HEAD || { echo "::error::generated code is stale: run 'just generate' and commit"; exit 1; }
 
 test-python:
     cd python && uv sync -q --frozen && uv run -q mypy && uv run -q pytest -q
@@ -45,7 +45,7 @@ mock host="127.0.0.1" port="4010":
 # Packages into dist/ (what the publish workflow uploads).
 build:
     rm -rf dist && mkdir -p dist
-    if [ -d python ]; then cd python && uv build -q --out-dir ../dist; fi
+    if [ -d python ]; then cd python && uv build -q --build-constraints build-constraints.txt --require-hashes --out-dir ../dist; fi
     if [ -d typescript ]; then cd typescript && npm run -s build && npm pack -q --pack-destination ../dist; fi
 
 update-contract ref:

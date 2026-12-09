@@ -9,13 +9,16 @@ Both are generated from one contract, `contract/platform.openapi.yaml`, a
 pinned copy of `contracts/platform.openapi.yaml` in Scribbitt/backend-core
 (`contract/SOURCE` names the commit). A thin hand-written layer in each adds:
 
-- `X-Blockspace-Key` on every request; the optional end-user token as
-  `Authorization: Bearer` only on routes that take one;
+- each route gets only the credentials its contract names: `X-Blockspace-Key`
+  on keyed routes (not on `/v1/health`, `/v1/openapi.json` or `/v1/keys`), the
+  end user's token as `Authorization: Bearer` on `inscribe`, a staff
+  developer's token on `/v1/keys`;
 - network selection with no default: `client.btc.mainnet`, `.testnet4`, `.signet`
   (`inscribe` exists on test networks only);
 - automatic retry of `202 resolving` reads after `Retry-After`, bounded by
   `max_resolve_wait` / `maxResolveWait` (60 s);
-- paging: `.iter()` / `.pages()` follow `next` until it is null;
+- paging: `.iter()` / `.pages()` follow `next` until it is null (only a path
+  on the same API is followed, and a repeated `next` stops with an error);
 - the error envelope as `BlockspaceError` (`status`, `code`, `message`,
   request id, `details`, `retry_after`);
 - a PSBT helper: the unsigned commit and reveal PSBTs, their total fee, and a
@@ -48,6 +51,12 @@ user = client.with_user_token(user_token)
 user.btc.signet.inscribe.create_batch(body={...})
 ```
 
+Answers are the generated models (`blockspace.models`); optional fields not
+in an answer are `UNSET`, and the field `next` is `next_`. The client is
+synchronous and typed: `client.btc.<network>.<capability>.<operation>` has
+static types (mypy, IDE completion), and `inscribe` does not type-check on
+`mainnet`. `staff_token=` authorises `client.platform` key management.
+
 ## TypeScript (`npm install @blockdotspace/sdk`)
 
 ```ts
@@ -66,8 +75,13 @@ await plan.broadcast(signed);
 
 Every argument (path parameters other than chain and network, query
 parameters, and `body`) goes in one object; types come from the contract.
+Options: `userToken`, `staffToken`, `timeoutMs` (30 s), `maxResolveWait`
+(60 s), `fetch`. Redirects are refused (they would carry the key).
 Publishable keys (`bs_pub_`) are read-only and may ship in a browser; secret
-keys (`bs_sec_`) never should.
+keys (`bs_sec_`) never should (the client warns). In a browser the platform
+must expose `Retry-After` and `X-Request-Id` to CORS for the SDK to see them;
+otherwise retries step by one second. `client.btc.network(name)` with a
+union type is typed as the union of both shapes: narrow it first.
 
 ## Development
 
