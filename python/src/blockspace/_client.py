@@ -24,7 +24,6 @@ import httpx
 
 from ._errors import BlockspaceError, ResolvingTimeout, parse_retry_after
 from ._generated.client import Client as _HttpClient
-from ._generated.types import Response
 from ._operations import OPERATIONS, Op
 
 if TYPE_CHECKING:
@@ -117,7 +116,8 @@ class Client:
             kwargs["body"] = _as_model(module.sync_detailed, kwargs["body"])
         if chain is not None:
             kwargs = {"chain": chain, "network": network, **kwargs}
-        return self._resolve(lambda: module.sync_detailed(client=http, **kwargs))
+        request = module._get_kwargs(**kwargs)
+        return self._resolve(module, http, lambda: http.get_httpx_client().request(**request))
 
     def _follow(self, op: Op, next_path: str) -> Any:
         # `next` is a path on this API; anything else (another host, a scheme)
@@ -126,10 +126,7 @@ class Client:
             raise BlockspaceError(0, "invalid_next", f"refusing to follow next={next_path[:100]!r}: not a path")
         module = _module(op)
         http = self._http_for(op)
-        # The generated module's own parser, so a followed page is the same model type.
-        return self._resolve(
-            lambda: module._build_response(client=http, response=http.get_httpx_client().get(next_path))
-        )
+        return self._resolve(module, http, lambda: http.get_httpx_client().get(next_path))
 
     def _http_for(self, op: Op) -> _HttpClient:
         """One generated client per credential set, so each route gets only its own."""
@@ -147,15 +144,23 @@ class Client:
             )
         return self._clients[slot]
 
-    def _resolve(self, send: Callable[[], Response[Any]]) -> Any:
+    def _resolve(self, module: Any, http: _HttpClient, send: Callable[[], httpx.Response]) -> Any:
+        """Send (the generated module's own request), retry 202s, raise on anything
+        but 2xx, then parse with the generated module's own parser."""
         waited = 0.0
         for _ in range(MAX_RESOLVE_ATTEMPTS):
             response = send()
-            status = int(response.status_code)
+            status = response.status_code
             if status != 202:
-                if status >= 400:
+                if not 200 <= status < 300:
                     raise BlockspaceError.from_response(response)
-                return response.parsed
+                try:
+                    return module._build_response(client=http, response=response).parsed
+                except (ValueError, KeyError, TypeError) as e:
+                    raise BlockspaceError(
+                        status, "invalid_response", f"the answer does not match the contract: {e}",
+                        response.headers.get("X-Request-Id"),
+                    ) from e
             wait = max(parse_retry_after(response.headers.get("Retry-After")) or 0.0, MIN_RESOLVE_SLEEP)
             if waited + wait > self.max_resolve_wait:
                 raise ResolvingTimeout(response, waited)

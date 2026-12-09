@@ -174,3 +174,22 @@ def test_error_without_envelope():
     with pytest.raises(BlockspaceError) as err:
         client.btc.mainnet.fees.get_fees()
     assert err.value.code == "http_502"
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "code"),
+    [(503, "<html>bad gateway</html>", "http_503"), (429, "", "http_429"), (200, "<html>", "invalid_response"), (301, "", "http_301")],
+)
+def test_non_json_answers_are_blockspace_errors(status, body, code):
+    seen = []
+
+    def handle(request):
+        seen.append(request)
+        return httpx.Response(status, content=body.encode(), headers={"Retry-After": "4"} if status == 429 else {})
+
+    client = Client("http://sdk.test", key="k", httpx_args={"transport": httpx.MockTransport(handle)})
+    with pytest.raises(BlockspaceError) as err:
+        client.btc.mainnet.chain.list_blocks()
+    assert err.value.code == code and err.value.status == status
+    if status == 429:
+        assert err.value.retry_after == 4.0
