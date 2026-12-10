@@ -1,0 +1,176 @@
+# Managed by Scribbitt/infrastructure (nix/github/workflows/blockspace-sdk/release.yml, ADR-186).
+# Do not edit here: change it there; an estate apply writes it.
+# Releases of BLOCKdotSPACE/blockspace-sdk (BLOCKSPACE-254, ADR-186), on every
+# push to `stable` (a merged promotion pull request from `unstable`):
+#
+#   py-v<version>   the Python wheel and sdist + SHA256SUMS, when that version
+#                   has no Release yet
+#   ts-v<version>   the npm pack tarball + SHA256SUMS, likewise
+#   sdks-py-v<py>-ts-v<ts>
+#                   both SDKs' current files + one SHA256SUMS, marked GitHub's
+#                   latest: https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/latest
+#   latest          a plain git tag moved to the released commit
+#
+# Every Release is immutable (repository setting): `latest` is not a Release of
+# its own, because an immutable Release's tag can never move or be reused.
+# Self-hosted only (ADR-144).
+#
+#   build    no credential: drift check, tests, packages; which Releases are
+#            missing; their files and SHA256SUMS as an artifact.
+#   release  environment `release` (another DevOps Team member approves; only
+#            `stable` may use it, and only it holds the deploy key that pushes
+#            the release tags); contents: write for this job only; never
+#            checks out the repository; uploads only what SHA256SUMS lists.
+#            `sdks-*` always carries this run's (approved) build of both SDKs; an
+#            SDK version already released is not released again.
+
+name: release
+
+on:
+  push:
+    branches: [stable]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'BLOCKdotSPACE/blockspace-sdk'
+    runs-on: [self-hosted, nixos, k8s, blockspace]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      py: ${{ steps.plan.outputs.py }}
+      ts: ${{ steps.plan.outputs.ts }}
+      py_new: ${{ steps.plan.outputs.py_new }}
+      ts_new: ${{ steps.plan.outputs.ts_new }}
+      bundle_new: ${{ steps.plan.outputs.bundle_new }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Versions, and which Releases are missing
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          py=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml","rb"))["project"]["version"])')
+          ts=$(python3 -c 'import json; print(json.load(open("typescript/package.json"))["version"])')
+          new() { if gh release view "$1" --json tagName >/dev/null 2>&1; then echo false; else echo true; fi; }
+          { echo "py=$py"; echo "ts=$ts"
+            echo "py_new=$(new "py-v$py")"; echo "ts_new=$(new "ts-v$ts")"
+            echo "bundle_new=$(new "sdks-py-v$py-ts-v$ts")"; } | tee -a "$GITHUB_OUTPUT"
+
+      - if: steps.plan.outputs.bundle_new == 'true'
+        run: nix develop -c just tools
+      - if: steps.plan.outputs.bundle_new == 'true'
+        run: nix develop -c just check-drift
+      - if: steps.plan.outputs.bundle_new == 'true'
+        run: nix develop -c just test
+      - if: steps.plan.outputs.bundle_new == 'true'
+        run: nix develop -c just build
+
+      - name: Files per Release and their SHA256SUMS
+        if: steps.plan.outputs.bundle_new == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p out/py out/ts
+          one() { [ "$(compgen -G "$1" | wc -l)" = 1 ] || { echo "::error::expected one $1 in dist/"; ls -l dist; exit 1; }; }
+          one 'dist/*.whl'; one 'dist/*.tar.gz'; one 'dist/*.tgz'
+          cp dist/*.whl dist/*.tar.gz out/py/; cp dist/*.tgz out/ts/
+          for d in out/py out/ts; do (cd "$d" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS); done
+
+      - if: steps.plan.outputs.bundle_new == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    if: needs.build.outputs.bundle_new == 'true'
+    runs-on: [self-hosted, nixos, k8s, blockspace]
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: ${{ runner.temp }}/release/out
+      - name: Releases, then the tag latest
+        working-directory: ${{ runner.temp }}/release/out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PY: ${{ needs.build.outputs.py }}
+          TS: ${{ needs.build.outputs.ts }}
+          PY_NEW: ${{ needs.build.outputs.py_new }}
+          TS_NEW: ${{ needs.build.outputs.ts_new }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          # Release tags are pushed with the repository's deploy key (the tag ruleset's only bypass
+          # besides the DevOps Team; this environment alone holds it), over ssh.github.com:443 (the
+          # pods reach web ports only), with ssh from a pinned nixpkgs and GitHub's published host key.
+          [ -n "$RELEASE_DEPLOY_KEY" ] || { echo "::error::environment release has no RELEASE_DEPLOY_KEY"; exit 1; }
+          key="$RUNNER_TEMP/release-key"; kh="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$key")
+          echo '[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$kh"
+          ssh=$(nix build --no-link --print-out-paths github:NixOS/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33#openssh)/bin/ssh
+          export GIT_SSH_COMMAND="$ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$kh -o StrictHostKeyChecking=yes"
+          git init -q "$RUNNER_TEMP/tags"
+          git -C "$RUNNER_TEMP/tags" fetch -q --depth 1 "https://github.com/$GH_REPO" "$GITHUB_SHA"
+          tag() { git -C "$RUNNER_TEMP/tags" push -q ${2:+"$2"} "ssh://git@ssh.github.com:443/$GH_REPO.git" "$GITHUB_SHA:refs/tags/$1"; }
+          # `stable` must still be the commit that was built (the run may have waited for approval).
+          [ "$(gh api "repos/$GH_REPO/commits/stable" --jq .sha)" = "$GITHUB_SHA" ] \
+            || { echo "::error::stable moved past $GITHUB_SHA; the newer push releases"; exit 1; }
+          # Each directory holds exactly the files its SHA256SUMS lists, and they match.
+          files() {
+            (cd "$1" && sha256sum --strict -c --quiet SHA256SUMS) || { echo "::error::$1 does not match its SHA256SUMS"; exit 1; }
+            mapfile -t F < <(awk '{ print $2 }' "$1/SHA256SUMS")
+            for f in "${F[@]}"; do case "$f" in */*|.*|'') echo "::error::bad file name $f"; exit 1 ;; esac; done
+            [ "$(find "$1" -maxdepth 1 -type f | wc -l)" = $(( ${#F[@]} + 1 )) ] || { echo "::error::$1 holds files SHA256SUMS does not list"; exit 1; }
+          }
+          pre() { case "$1" in *[!0-9.]*) echo --prerelease ;; esac; }
+          notes="Install and verify: README.md. Check a download with: sha256sum -c --ignore-missing SHA256SUMS"
+          for kind in py ts; do
+            dir=$kind; v=$PY; isnew=$PY_NEW; [ "$kind" = ts ] && { v=$TS; isnew=$TS_NEW; }
+            tag="$kind-v$v"
+            if [ "$isnew" = true ]; then
+              files "$dir"; mapfile -t F < <(awk '{ print $2 }' "$dir/SHA256SUMS")
+              tag "$tag"
+              # shellcheck disable=SC2046 # pre prints one flag or nothing
+              (cd "$dir" && gh release create "$tag" --verify-tag --latest=false $(pre "$v") \
+                --title "$tag" --notes "$notes" -- "${F[@]}" SHA256SUMS)
+            else
+              # Already released: that Release must be of a commit in stable's history (a
+              # DevOps Team member may have tagged by hand); the bundle is this approved build.
+              tagsha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+              case "$(gh api "repos/$GH_REPO/compare/$tagsha...$GITHUB_SHA" --jq .status)" in
+                ahead|identical) echo "$tag exists (at $tagsha); not released again" ;;
+                *) echo "::error::$tag exists but $tagsha is not in stable's history: investigate before releasing"; exit 1 ;;
+              esac
+              files "$dir"
+            fi
+          done
+          mkdir all && cp py/* ts/* all/ && rm all/SHA256SUMS && (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          files all; mapfile -t F < <(awk '{ print $2 }' all/SHA256SUMS)
+          bundle="sdks-py-v$PY-ts-v$TS"
+          tag "$bundle"
+          (cd all && gh release create "$bundle" --verify-tag --latest \
+            --title "Blockspace SDKs: Python $PY, TypeScript $TS" \
+            --notes "Both SDKs as of $GITHUB_SHA. Always the newest: https://github.com/$GH_REPO/releases/latest. $notes" -- "${F[@]}" SHA256SUMS)
+          tag latest --force
+          echo "latest -> $GITHUB_SHA"

@@ -1,6 +1,6 @@
 [project]
 name = "blockspace"
-version = "0.1.0b1"
+version = "0.1.0b2"
 description = "Python SDK for the Blockspace platform API (/v1): indexed Bitcoin data, inscribing, PSBTs."
 readme = "README.md"
 license = "Apache-2.0"
