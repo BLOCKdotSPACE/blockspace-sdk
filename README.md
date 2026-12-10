@@ -78,6 +78,26 @@ static types (mypy, IDE completion), and `inscribe` does not type-check on
 
 ## TypeScript
 
+### Install
+
+Each `ts-vX.Y.Z` tag is a GitHub Release with the `npm pack` tarball and a
+`SHA256SUMS` (public npm comes later). Install only a download that matches it
+(`sha256sum` is GNU coreutils; on macOS use `shasum -a 256 -c`):
+
+```sh
+V=X.Y.Z
+base=https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/download/ts-v$V
+curl -fsSLO "$base/blockdotspace-sdk-$V.tgz" -fsSLO "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS &&
+  npm install "./blockdotspace-sdk-$V.tgz"
+```
+
+Installing straight from the Release URL works too, but trusts the first
+download (npm's lockfile integrity, sha512, only pins it for later installs):
+`npm install https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/download/ts-vX.Y.Z/blockdotspace-sdk-X.Y.Z.tgz`.
+
+### Use
+
 ```ts
 import { Client, BlockspaceError } from "@blockdotspace/sdk";
 

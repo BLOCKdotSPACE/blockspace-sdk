@@ -1,0 +1,26 @@
+{
+  "name": "@blockdotspace/sdk",
+  "version": "0.1.0-beta.1",
+  "description": "TypeScript SDK for the Blockspace platform API (/v1): indexed Bitcoin data, inscribing, PSBTs.",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/BLOCKdotSPACE/blockspace-sdk.git", "directory": "typescript" },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "generate": "openapi-typescript ../contract/platform.openapi.yaml --default-non-nullable=false -o src/schema.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test 'build-test/test/*.test.js'",
+    "prepack": "rm -rf dist && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
