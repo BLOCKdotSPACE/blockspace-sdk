@@ -26,6 +26,25 @@ pinned copy of `contracts/platform.openapi.yaml` in Scribbitt/backend-core
 
 ## Python
 
+### Install
+
+Each `py-vX.Y.Z` tag is a GitHub Release with the wheel, the sdist and a
+`SHA256SUMS` (public PyPI comes later). Install only a download that matches it
+(`sha256sum` is GNU coreutils; on macOS use `shasum -a 256 -c`):
+
+```sh
+V=X.Y.Z
+base=https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/download/py-v$V
+curl -fsSLO "$base/blockspace-$V-py3-none-any.whl" -fsSLO "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS &&
+  pip install "./blockspace-$V-py3-none-any.whl"
+```
+
+Installing straight from the Release URL works too, but checks nothing:
+`pip install https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/download/py-vX.Y.Z/blockspace-X.Y.Z-py3-none-any.whl`.
+
+### Use
+
 ```python
 from blockspace import Client, BlockspaceError
 
