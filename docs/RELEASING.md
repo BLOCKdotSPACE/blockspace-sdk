@@ -6,8 +6,9 @@ and only the DevOps Team merges them.
 
 To release:
 
-1. On `unstable` (a pull request as always), bump the version of each SDK you
-   want released: `python/pyproject.toml` and/or `typescript/package.json`.
+1. On `unstable` (a pull request as always), bump the version of each SDK
+   that changed (at least one): `python/pyproject.toml` and/or
+   `typescript/package.json` (and their lockfiles).
 2. Open a pull request from `unstable` into `stable`. Its check `promotion`
    fails unless it comes from `unstable`, at least one version is bumped, and
    every SDK whose directory changed has a new version.
@@ -44,8 +45,8 @@ Installing and verifying a release: the "Install" sections of `README.md`.
 ## Contract updates
 
 Every night `contract-sync` compares `contract/platform.openapi.yaml` with
-backend-core `unstable` and, when they differ, opens one pull request into
-`unstable` that vendors the new contract and regenerates both SDKs (it needs
+backend-core `unstable` and, when they differ, opens a pull request (one per
+backend-core commit) into `unstable` that vendors the new contract and regenerates both SDKs (it needs
 the sync App's secrets in environment `contract-sync`; without them it only
 says so). By hand: `just update-contract <backend-core ref>` (needs read
 access to Scribbitt/backend-core). CI checks that the generated code matches
