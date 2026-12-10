@@ -1,26 +1,28 @@
 # Releasing
 
-A tag publishes: `py-v<version>` the Python package to PyPI, `ts-v<version>`
-the TypeScript package to npm. The version in the tag must equal the one in
-`python/pyproject.toml` or `typescript/package.json`, and the tagged commit
-must be on `main`. Only the DevOps Team may create these tags (a tag ruleset),
-and a DevOps Team member other than the one who pushed it approves the run
-(environment `release`).
+A tag releases: `py-v<version>` the Python package (wheel and sdist),
+`ts-v<version>` the TypeScript package (`npm pack` tarball), as files of the
+GitHub Release of that tag, with a `SHA256SUMS` beside them. Public PyPI and
+npm come later (ADR-186, amendment of 2026-12-10). The version in the tag must
+equal the one in `python/pyproject.toml` or `typescript/package.json`, and the
+tagged commit must be on `main`. Only the DevOps Team may create these tags (a
+tag ruleset), and a DevOps Team member other than the one who pushed it
+approves the run (environment `release`).
 
 The workflows (`ci`, `publish`), the rulesets and the environment are managed
 by Scribbitt/infrastructure (`nix/github/`, ADR-186) and written here by its
 estate. Change them there, not here.
 
-How each registry is reached:
+`publish` has two jobs. `build` holds no credential: it checks the tag, reruns
+the drift check and tests, builds, keeps only the tag's packages and writes
+`SHA256SUMS`. `release`, after the approval, is the only job that may write
+(`contents: write`): it never checks out the repository, checks the files
+against `SHA256SUMS`, refuses any file it does not list, and creates the
+Release with `gh` from a pinned nixpkgs. It fails if the tag already has a
+Release, so a published file is never replaced: fix forward with a new
+version.
 
-| Registry | Credential | One-time setup (an owner of the registry) |
-|---|---|---|
-| PyPI `blockspace` | Trusted publishing (OIDC), no token. | Add a pending trusted publisher: owner `BLOCKdotSPACE`, repository `blockspace-sdk`, workflow `publish.yml`, **environment `release` (mandatory: without it any workflow in the repository could publish)**. |
-| npm `@blockdotspace/sdk` | A granular access token: publish on this one package only, short expiry. The `release` environment's secret `NPM_TOKEN`, from Infisical through the estate. npm's own trusted publishing and provenance need GitHub-hosted runners, which this organisation does not use (ADR-144). | Create the npm organisation `blockdotspace`; mint the token; store it in Infisical; the estate wires it. |
-
-The publishing jobs never check out the repository: they upload the packages
-the credential-free build job made, with `uv` and `npm` from a pinned nixpkgs,
-from an empty directory, to the registries named explicitly.
+Installing and verifying a release: the "Install" sections of `README.md`.
 
 ## Contract updates
 
