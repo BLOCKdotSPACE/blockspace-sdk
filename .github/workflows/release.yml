@@ -18,7 +18,8 @@
 #   build    no credential: drift check, tests, packages; which Releases are
 #            missing; their files and SHA256SUMS as an artifact.
 #   release  environment `release` (another DevOps Team member approves; only
-#            `stable` may use it); contents: write for this job only; never
+#            `stable` may use it, and only it holds the deploy key that pushes
+#            the release tags); contents: write for this job only; never
 #            checks out the repository; uploads only what SHA256SUMS lists.
 #            `sdks-*` always carries this run's (approved) build of both SDKs; an
 #            SDK version already released is not released again.
@@ -116,8 +117,22 @@ jobs:
           TS: ${{ needs.build.outputs.ts }}
           PY_NEW: ${{ needs.build.outputs.py_new }}
           TS_NEW: ${{ needs.build.outputs.ts_new }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
         run: |
           set -euo pipefail
+          # Release tags are pushed with the repository's deploy key (the tag ruleset's only bypass
+          # besides the DevOps Team; this environment alone holds it), over ssh.github.com:443 (the
+          # pods reach web ports only), with ssh from a pinned nixpkgs and GitHub's published host key.
+          [ -n "$RELEASE_DEPLOY_KEY" ] || { echo "::error::environment release has no RELEASE_DEPLOY_KEY"; exit 1; }
+          key="$RUNNER_TEMP/release-key"; kh="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$key")
+          echo '[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$kh"
+          ssh=$(nix build --no-link --print-out-paths github:NixOS/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33#openssh)/bin/ssh
+          export GIT_SSH_COMMAND="$ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$kh -o StrictHostKeyChecking=yes"
+          git init -q "$RUNNER_TEMP/tags"
+          git -C "$RUNNER_TEMP/tags" fetch -q --depth 1 "https://github.com/$GH_REPO" "$GITHUB_SHA"
+          tag() { git -C "$RUNNER_TEMP/tags" push -q ${2:+"$2"} "ssh://git@ssh.github.com:443/$GH_REPO.git" "$GITHUB_SHA:refs/tags/$1"; }
           # `stable` must still be the commit that was built (the run may have waited for approval).
           [ "$(gh api "repos/$GH_REPO/commits/stable" --jq .sha)" = "$GITHUB_SHA" ] \
             || { echo "::error::stable moved past $GITHUB_SHA; the newer push releases"; exit 1; }
@@ -135,13 +150,13 @@ jobs:
             tag="$kind-v$v"
             if [ "$isnew" = true ]; then
               files "$dir"; mapfile -t F < <(awk '{ print $2 }' "$dir/SHA256SUMS")
+              tag "$tag"
               # shellcheck disable=SC2046 # pre prints one flag or nothing
-              (cd "$dir" && gh release create "$tag" --target "$GITHUB_SHA" --latest=false $(pre "$v") \
+              (cd "$dir" && gh release create "$tag" --verify-tag --latest=false $(pre "$v") \
                 --title "$tag" --notes "$notes" -- "${F[@]}" SHA256SUMS)
             else
-              # Already released: that Release must be of a commit in stable's history. (Anyone
-              # whose workflow token can make a release tag could have made it first; the bundle
-              # below is this approved build either way.)
+              # Already released: that Release must be of a commit in stable's history (a
+              # DevOps Team member may have tagged by hand); the bundle is this approved build.
               tagsha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
               case "$(gh api "repos/$GH_REPO/compare/$tagsha...$GITHUB_SHA" --jq .status)" in
                 ahead|identical) echo "$tag exists (at $tagsha); not released again" ;;
@@ -153,12 +168,9 @@ jobs:
           mkdir all && cp py/* ts/* all/ && rm all/SHA256SUMS && (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           files all; mapfile -t F < <(awk '{ print $2 }' all/SHA256SUMS)
           bundle="sdks-py-v$PY-ts-v$TS"
-          (cd all && gh release create "$bundle" --target "$GITHUB_SHA" --latest \
+          tag "$bundle"
+          (cd all && gh release create "$bundle" --verify-tag --latest \
             --title "Blockspace SDKs: Python $PY, TypeScript $TS" \
             --notes "Both SDKs as of $GITHUB_SHA. Always the newest: https://github.com/$GH_REPO/releases/latest. $notes" -- "${F[@]}" SHA256SUMS)
-          if gh api "repos/$GH_REPO/git/ref/tags/latest" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          else
-            gh api "repos/$GH_REPO/git/refs" -f ref=refs/tags/latest -f sha="$GITHUB_SHA" >/dev/null
-          fi
+          tag latest --force
           echo "latest -> $GITHUB_SHA"
