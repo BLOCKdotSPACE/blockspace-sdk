@@ -18,10 +18,10 @@ class TokenEntry:
         token_id (int):
         protocol (str):
         ref (str):
-        op (str):
         a_bytes (float):
         b_bytes (float):
         c_bytes (float):
+        op (str | Unset): The operation, when the books record it per transaction (absent today).
         fees_sats (float | Unset): Attributed fee in sats; fractional, because a transaction's fee is shared among the
             tokens it touched.
     """
@@ -29,10 +29,10 @@ class TokenEntry:
     token_id: int
     protocol: str
     ref: str
-    op: str
     a_bytes: float
     b_bytes: float
     c_bytes: float
+    op: str | Unset = UNSET
     fees_sats: float | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -43,13 +43,13 @@ class TokenEntry:
 
         ref = self.ref
 
-        op = self.op
-
         a_bytes = self.a_bytes
 
         b_bytes = self.b_bytes
 
         c_bytes = self.c_bytes
+
+        op = self.op
 
         fees_sats = self.fees_sats
 
@@ -60,12 +60,13 @@ class TokenEntry:
                 "token_id": token_id,
                 "protocol": protocol,
                 "ref": ref,
-                "op": op,
                 "a_bytes": a_bytes,
                 "b_bytes": b_bytes,
                 "c_bytes": c_bytes,
             }
         )
+        if op is not UNSET:
+            field_dict["op"] = op
         if fees_sats is not UNSET:
             field_dict["fees_sats"] = fees_sats
 
@@ -80,13 +81,13 @@ class TokenEntry:
 
         ref = d.pop("ref")
 
-        op = d.pop("op")
-
         a_bytes = d.pop("a_bytes")
 
         b_bytes = d.pop("b_bytes")
 
         c_bytes = d.pop("c_bytes")
+
+        op = d.pop("op", UNSET)
 
         fees_sats = d.pop("fees_sats", UNSET)
 
@@ -94,10 +95,10 @@ class TokenEntry:
             token_id=token_id,
             protocol=protocol,
             ref=ref,
-            op=op,
             a_bytes=a_bytes,
             b_bytes=b_bytes,
             c_bytes=c_bytes,
+            op=op,
             fees_sats=fees_sats,
         )
 

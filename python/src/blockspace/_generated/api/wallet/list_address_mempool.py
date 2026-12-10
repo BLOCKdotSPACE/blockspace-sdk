@@ -78,6 +78,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 501:
+        response_501 = Error.from_dict(response.json())
+
+        return response_501
+
     if response.status_code == 503:
         response_503 = Error.from_dict(response.json())
 
@@ -111,7 +116,7 @@ def sync_detailed(
 ) -> Response[AddressTxPage | Error]:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address.
+     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressMempoolChain):
@@ -154,7 +159,7 @@ def sync(
 ) -> AddressTxPage | Error | None:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address.
+     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressMempoolChain):
@@ -192,7 +197,7 @@ async def asyncio_detailed(
 ) -> Response[AddressTxPage | Error]:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address.
+     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressMempoolChain):
@@ -233,7 +238,7 @@ async def asyncio(
 ) -> AddressTxPage | Error | None:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address.
+     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressMempoolChain):

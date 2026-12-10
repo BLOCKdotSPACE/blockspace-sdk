@@ -20,7 +20,7 @@ class CreatedApiKey:
         type_ (ApiKeyType):
         name (str):
         app (str): The app this key belongs to.
-        prefix (str): The first characters of the key
+        prefix (str): The first characters of the key, to recognise it.
         scopes (list[str]):
         allowed_origins (list[str]): Browser origins a publishable key works from. Empty for secret keys.
         rate_limit_per_minute (int):

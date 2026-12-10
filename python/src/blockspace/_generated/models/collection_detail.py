@@ -19,10 +19,10 @@ class CollectionDetail:
     """
     Attributes:
         collection_id (int):
-        rank (int):
+        rank (int | None): Rank by attributed bytes; null on getCollection, whose source answer does not rank.
         name (str):
         protocol (str):
-        family (str):
+        family (None | str): Null on getCollection, whose source answer does not name it.
         kind (str):
         provenance (str): `asserted` (a published list) or `derived` (e.g. parent/child).
         members (int):
@@ -34,10 +34,10 @@ class CollectionDetail:
     """
 
     collection_id: int
-    rank: int
+    rank: int | None
     name: str
     protocol: str
-    family: str
+    family: None | str
     kind: str
     provenance: str
     members: int
@@ -51,12 +51,14 @@ class CollectionDetail:
     def to_dict(self) -> dict[str, Any]:
         collection_id = self.collection_id
 
+        rank: int | None
         rank = self.rank
 
         name = self.name
 
         protocol = self.protocol
 
+        family: None | str
         family = self.family
 
         kind = self.kind
@@ -108,13 +110,23 @@ class CollectionDetail:
         d = dict(src_dict)
         collection_id = d.pop("collection_id")
 
-        rank = d.pop("rank")
+        def _parse_rank(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        rank = _parse_rank(d.pop("rank"))
 
         name = d.pop("name")
 
         protocol = d.pop("protocol")
 
-        family = d.pop("family")
+        def _parse_family(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        family = _parse_family(d.pop("family"))
 
         kind = d.pop("kind")
 

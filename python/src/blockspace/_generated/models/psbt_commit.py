@@ -17,7 +17,7 @@ T = TypeVar("T", bound="PsbtCommit")
 class PsbtCommit:
     """
     Attributes:
-        psbt (str): Unsigned commit PSBT (BIP174
+        psbt (str): Unsigned commit PSBT (BIP174, version 0), base64.
         txid (str): A transaction id, 64 lowercase hex characters (display byte order).
         vsize (int): Expected vsize once signed.
         fee_sats (int):

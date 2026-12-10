@@ -75,6 +75,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 501:
+        response_501 = Error.from_dict(response.json())
+
+        return response_501
+
     if response.status_code == 503:
         response_503 = Error.from_dict(response.json())
 
@@ -107,7 +112,8 @@ def sync_detailed(
 ) -> Response[Error | MerkleProofRead]:
     """Get a transaction's merkle proof
 
-     The merkle branch proving a confirmed transaction is in its block (SPV).
+     The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501
+    `not_available` for now.
 
     Args:
         chain (GetMerkleProofChain):
@@ -147,7 +153,8 @@ def sync(
 ) -> Error | MerkleProofRead | None:
     """Get a transaction's merkle proof
 
-     The merkle branch proving a confirmed transaction is in its block (SPV).
+     The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501
+    `not_available` for now.
 
     Args:
         chain (GetMerkleProofChain):
@@ -182,7 +189,8 @@ async def asyncio_detailed(
 ) -> Response[Error | MerkleProofRead]:
     """Get a transaction's merkle proof
 
-     The merkle branch proving a confirmed transaction is in its block (SPV).
+     The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501
+    `not_available` for now.
 
     Args:
         chain (GetMerkleProofChain):
@@ -220,7 +228,8 @@ async def asyncio(
 ) -> Error | MerkleProofRead | None:
     """Get a transaction's merkle proof
 
-     The merkle branch proving a confirmed transaction is in its block (SPV).
+     The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501
+    `not_available` for now.
 
     Args:
         chain (GetMerkleProofChain):

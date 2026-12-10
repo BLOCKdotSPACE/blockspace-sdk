@@ -18,6 +18,7 @@ class PsbtInscriptionPlanTotals:
         reveal_fees_sats (int):
         postage_sats (int):
         change_sats (int):
+        total_fee_sats (int): commit fee plus every reveal fee, as the engine computed it
     """
 
     required_sats: int
@@ -25,6 +26,7 @@ class PsbtInscriptionPlanTotals:
     reveal_fees_sats: int
     postage_sats: int
     change_sats: int
+    total_fee_sats: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -38,6 +40,8 @@ class PsbtInscriptionPlanTotals:
 
         change_sats = self.change_sats
 
+        total_fee_sats = self.total_fee_sats
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -47,6 +51,7 @@ class PsbtInscriptionPlanTotals:
                 "reveal_fees_sats": reveal_fees_sats,
                 "postage_sats": postage_sats,
                 "change_sats": change_sats,
+                "total_fee_sats": total_fee_sats,
             }
         )
 
@@ -65,12 +70,15 @@ class PsbtInscriptionPlanTotals:
 
         change_sats = d.pop("change_sats")
 
+        total_fee_sats = d.pop("total_fee_sats")
+
         psbt_inscription_plan_totals = cls(
             required_sats=required_sats,
             commit_fee_sats=commit_fee_sats,
             reveal_fees_sats=reveal_fees_sats,
             postage_sats=postage_sats,
             change_sats=change_sats,
+            total_fee_sats=total_fee_sats,
         )
 
         psbt_inscription_plan_totals.additional_properties = d

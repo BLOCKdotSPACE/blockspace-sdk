@@ -20,7 +20,7 @@ class PsbtReveal:
     """
     Attributes:
         item_index (int):
-        psbt (str): Unsigned reveal PSBT
+        psbt (str): Unsigned reveal PSBT, base64.
         txid (str): A transaction id, 64 lowercase hex characters (display byte order).
         inscription_id (str): `<txid>i0`.
         commit_vout (int):

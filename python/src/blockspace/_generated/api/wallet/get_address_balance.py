@@ -66,6 +66,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 501:
+        response_501 = Error.from_dict(response.json())
+
+        return response_501
+
     if response.status_code == 503:
         response_503 = Error.from_dict(response.json())
 
@@ -97,7 +102,7 @@ def sync_detailed(
 ) -> Response[AddressBalanceRead | Error]:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address.
+     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetAddressBalanceChain):
@@ -134,7 +139,7 @@ def sync(
 ) -> AddressBalanceRead | Error | None:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address.
+     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetAddressBalanceChain):
@@ -166,7 +171,7 @@ async def asyncio_detailed(
 ) -> Response[AddressBalanceRead | Error]:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address.
+     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetAddressBalanceChain):
@@ -201,7 +206,7 @@ async def asyncio(
 ) -> AddressBalanceRead | Error | None:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address.
+     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetAddressBalanceChain):

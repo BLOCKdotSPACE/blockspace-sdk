@@ -16,7 +16,7 @@ class BroadcastTransaction:
 
     Attributes:
         hex_ (str | Unset): Lowercase hex bytes.
-        psbt (str | Unset): A finalized PSBT
+        psbt (str | Unset): A finalized PSBT, base64; the platform extracts the transaction.
     """
 
     hex_: str | Unset = UNSET

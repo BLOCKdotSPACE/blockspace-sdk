@@ -21,7 +21,7 @@ class PsbtEstimate:
     Attributes:
         network (Network): A Bitcoin network.
         fee_rate (float):
-        commit_vsize (int): Commit vsize once signed
+        commit_vsize (int): Commit vsize once signed, for the assumed inputs and one change output.
         commit_fee_sats (int):
         reveals (list[PsbtEstimateRevealsItem]):
         reveal_fees_sats (int):

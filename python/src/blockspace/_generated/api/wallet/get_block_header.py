@@ -66,6 +66,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 501:
+        response_501 = Error.from_dict(response.json())
+
+        return response_501
+
     if response.status_code == 503:
         response_503 = Error.from_dict(response.json())
 
@@ -97,7 +102,7 @@ def sync_detailed(
 ) -> Response[BlockHeaderRead | Error]:
     """Get a block header
 
-     The header at one height.
+     The header at one height. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetBlockHeaderChain):
@@ -134,7 +139,7 @@ def sync(
 ) -> BlockHeaderRead | Error | None:
     """Get a block header
 
-     The header at one height.
+     The header at one height. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetBlockHeaderChain):
@@ -166,7 +171,7 @@ async def asyncio_detailed(
 ) -> Response[BlockHeaderRead | Error]:
     """Get a block header
 
-     The header at one height.
+     The header at one height. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetBlockHeaderChain):
@@ -201,7 +206,7 @@ async def asyncio(
 ) -> BlockHeaderRead | Error | None:
     """Get a block header
 
-     The header at one height.
+     The header at one height. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (GetBlockHeaderChain):

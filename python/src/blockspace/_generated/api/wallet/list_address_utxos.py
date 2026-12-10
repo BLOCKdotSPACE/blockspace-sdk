@@ -78,6 +78,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 501:
+        response_501 = Error.from_dict(response.json())
+
+        return response_501
+
     if response.status_code == 503:
         response_503 = Error.from_dict(response.json())
 
@@ -112,7 +117,7 @@ def sync_detailed(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes.
+    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressUtxosChain):
@@ -156,7 +161,7 @@ def sync(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes.
+    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressUtxosChain):
@@ -195,7 +200,7 @@ async def asyncio_detailed(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes.
+    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressUtxosChain):
@@ -237,7 +242,7 @@ async def asyncio(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes.
+    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
 
     Args:
         chain (ListAddressUtxosChain):
