@@ -1,0 +1,240 @@
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.list_protocol_sources_chain import (
+    ListProtocolSourcesChain,
+)
+from ...models.network import Network
+from ...models.protocol_source_page import ProtocolSourcePage
+from ...models.resolving import Resolving
+from ...types import Response
+
+
+def _get_kwargs(
+    chain: ListProtocolSourcesChain,
+    network: Network,
+    protocol: str,
+) -> dict[str, Any]:
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/v1/{chain}/{network}/analytics/protocols/{protocol}/sources".format(
+            chain=quote(str(chain), safe=""),
+            network=quote(str(network), safe=""),
+            protocol=quote(str(protocol), safe=""),
+        ),
+    }
+
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Error | ProtocolSourcePage | Resolving | None:
+    if response.status_code == 200:
+        response_200 = ProtocolSourcePage.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 202:
+        response_202 = Resolving.from_dict(response.json())
+
+        return response_202
+
+    if response.status_code == 400:
+        response_400 = Error.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 401:
+        response_401 = Error.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = Error.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
+
+    if response.status_code == 503:
+        response_503 = Error.from_dict(response.json())
+
+        return response_503
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[Error | ProtocolSourcePage | Resolving]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    chain: ListProtocolSourcesChain,
+    network: Network,
+    protocol: str,
+    *,
+    client: AuthenticatedClient | Client,
+) -> Response[Error | ProtocolSourcePage | Resolving]:
+    """List a protocol's claim sources
+
+     The adapters that claim this protocol's tokens and what each contributed. Analytics come from the
+    Blockspace books (BTI); figures are bounded by the books' frontier, which `as_of_height` reports. A
+    figure not measured is null, never 0.
+
+    Args:
+        chain (ListProtocolSourcesChain):
+        network (Network): A Bitcoin network.
+        protocol (str):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | ProtocolSourcePage | Resolving]
+    """
+
+    kwargs = _get_kwargs(
+        chain=chain,
+        network=network,
+        protocol=protocol,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    chain: ListProtocolSourcesChain,
+    network: Network,
+    protocol: str,
+    *,
+    client: AuthenticatedClient | Client,
+) -> Error | ProtocolSourcePage | Resolving | None:
+    """List a protocol's claim sources
+
+     The adapters that claim this protocol's tokens and what each contributed. Analytics come from the
+    Blockspace books (BTI); figures are bounded by the books' frontier, which `as_of_height` reports. A
+    figure not measured is null, never 0.
+
+    Args:
+        chain (ListProtocolSourcesChain):
+        network (Network): A Bitcoin network.
+        protocol (str):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | ProtocolSourcePage | Resolving
+    """
+
+    return sync_detailed(
+        chain=chain,
+        network=network,
+        protocol=protocol,
+        client=client,
+    ).parsed
+
+
+async def asyncio_detailed(
+    chain: ListProtocolSourcesChain,
+    network: Network,
+    protocol: str,
+    *,
+    client: AuthenticatedClient | Client,
+) -> Response[Error | ProtocolSourcePage | Resolving]:
+    """List a protocol's claim sources
+
+     The adapters that claim this protocol's tokens and what each contributed. Analytics come from the
+    Blockspace books (BTI); figures are bounded by the books' frontier, which `as_of_height` reports. A
+    figure not measured is null, never 0.
+
+    Args:
+        chain (ListProtocolSourcesChain):
+        network (Network): A Bitcoin network.
+        protocol (str):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | ProtocolSourcePage | Resolving]
+    """
+
+    kwargs = _get_kwargs(
+        chain=chain,
+        network=network,
+        protocol=protocol,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    chain: ListProtocolSourcesChain,
+    network: Network,
+    protocol: str,
+    *,
+    client: AuthenticatedClient | Client,
+) -> Error | ProtocolSourcePage | Resolving | None:
+    """List a protocol's claim sources
+
+     The adapters that claim this protocol's tokens and what each contributed. Analytics come from the
+    Blockspace books (BTI); figures are bounded by the books' frontier, which `as_of_height` reports. A
+    figure not measured is null, never 0.
+
+    Args:
+        chain (ListProtocolSourcesChain):
+        network (Network): A Bitcoin network.
+        protocol (str):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | ProtocolSourcePage | Resolving
+    """
+
+    return (
+        await asyncio_detailed(
+            chain=chain,
+            network=network,
+            protocol=protocol,
+            client=client,
+        )
+    ).parsed
