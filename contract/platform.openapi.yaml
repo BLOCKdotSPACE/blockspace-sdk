@@ -419,7 +419,23 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '422': { $ref: '#/components/responses/Unprocessable' }
+        '422':
+          description: |
+            The request is well-formed but cannot be estimated. Codes:
+            `unsupported_input_type` (`details.input_index`),
+            `address_network_mismatch` (`details.field`),
+            `content_too_large` (`details.item_index`, `details.max_bytes`),
+            `postage_below_dust` (`details.item_index`, `details.minimum`),
+            `fee_rate_too_low` (`details.minimum`), `transaction_too_large`,
+            `feature_not_supported` (`details.field`; "not built by the engine
+            yet: more than one item, metaprotocol, key origins, prev_tx,
+            sequence"). `fee_cap_exceeded` applies to the build route only.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: feature_not_supported, message: 'More than one item is not built by the engine yet.', request_id: req_01JEZ9C4M2W8Y5R7T3K6N1P0QB, details: { field: items } } }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
 
@@ -576,7 +592,7 @@ paths:
                   tap_leaf_script: 20466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27ac0063036f7264010118746578742f706c61696e3b636861727365743d7574662d38001248656c6c6f2c20426c6f636b73706163652168
                   control_block: c050929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0
                   leaf_hash: 17619d45342d45336fe7d6cfbdfab514b098f3e05f9817232149762f10b578e2
-                totals: {required_sats: 1286, commit_fee_sats: 385, reveal_fees_sats: 355, postage_sats: 546, change_sats: 23714}
+                totals: {required_sats: 1286, commit_fee_sats: 385, reveal_fees_sats: 355, postage_sats: 546, change_sats: 23714, total_fee_sats: 740}
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -590,7 +606,11 @@ paths:
             `invalid_public_key`, `content_too_large` (`details.item_index`,
             `details.max_bytes`), `postage_below_dust` (`details.item_index`,
             `details.minimum`), `fee_rate_too_low` (`details.minimum`),
-            `duplicate_input`, `transaction_too_large`.
+            `duplicate_input`, `transaction_too_large`,
+            `fee_cap_exceeded` (`details.total_fee_sats`, `details.cap_sats`;
+            mainnet only), `feature_not_supported` (`details.field`; "not built
+            by the engine yet: more than one item, metaprotocol, key origins,
+            prev_tx, sequence").
           headers:
             X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
           content:
@@ -3095,7 +3115,7 @@ paths:
       tags: [wallet]
       operationId: getAddressBalance
       summary: Get an address's sat balance
-      description: Confirmed and unconfirmed sats of one address.
+      description: Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
       parameters:
       - name: address
         in: path
@@ -3117,6 +3137,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/addresses/{address}/utxos:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3124,7 +3145,7 @@ paths:
       tags: [wallet]
       operationId: listAddressUtxos
       summary: List an address's UTXOs
-      description: 'Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes.'
+      description: 'Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.'
       parameters:
       - name: address
         in: path
@@ -3150,6 +3171,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/addresses/{address}/history:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3157,7 +3179,7 @@ paths:
       tags: [wallet]
       operationId: listAddressHistory
       summary: List an address's transactions
-      description: Every transaction touching one address, oldest first, unconfirmed last.
+      description: Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501 `not_available` for now.
       parameters:
       - name: address
         in: path
@@ -3183,6 +3205,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/addresses/{address}/mempool:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3190,7 +3213,7 @@ paths:
       tags: [wallet]
       operationId: listAddressMempool
       summary: List an address's unconfirmed transactions
-      description: Unconfirmed transactions touching one address.
+      description: Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
       parameters:
       - name: address
         in: path
@@ -3216,6 +3239,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/transactions/{txid}:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3223,7 +3247,7 @@ paths:
       tags: [wallet]
       operationId: getRawTransaction
       summary: Get a raw transaction
-      description: The serialized transaction, confirmed or in the mempool.
+      description: The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available` for now.
       parameters: [{name: txid, in: path, required: true, description: Transaction id., schema: {$ref: '#/components/schemas/Txid'}}]
       responses:
         '200':
@@ -3242,6 +3266,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/transactions/{txid}/merkle-proof:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3249,7 +3274,7 @@ paths:
       tags: [wallet]
       operationId: getMerkleProof
       summary: Get a transaction's merkle proof
-      description: The merkle branch proving a confirmed transaction is in its block (SPV).
+      description: The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501 `not_available` for now.
       parameters:
       - {name: txid, in: path, required: true, description: Transaction id., schema: {$ref: '#/components/schemas/Txid'}}
       - name: height
@@ -3276,6 +3301,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/headers/tip:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3283,7 +3309,7 @@ paths:
       tags: [wallet]
       operationId: getTipHeader
       summary: Get the tip header
-      description: The current best block header.
+      description: The current best block header. On mainnet it answers 501 `not_available` for now.
       responses:
         '200':
           description: Get the tip header.
@@ -3301,6 +3327,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/headers/{height}:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3308,7 +3335,7 @@ paths:
       tags: [wallet]
       operationId: getBlockHeader
       summary: Get a block header
-      description: The header at one height.
+      description: The header at one height. On mainnet it answers 501 `not_available` for now.
       parameters: [{name: height, in: path, required: true, description: Block height., schema: {type: integer, minimum: 0}}]
       responses:
         '200':
@@ -3327,6 +3354,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/outpoints:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -3334,7 +3362,7 @@ paths:
       tags: [wallet]
       operationId: checkOutpoints
       summary: Check outpoints before spending
-      description: 'Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it.'
+      description: 'Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it answers 501 `not_available` for now.'
       requestBody:
         required: true
         content:
@@ -3367,6 +3395,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/fees:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -4141,7 +4170,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: { code: key_missing, message: 'send your API key in the X-Blockspace-Key header', request_id: req_01JEZ9AB3C4D5E6F7G8H9J0K1N } }
     Forbidden:
-      description: 'The credential is valid but not enough: `scope_missing` (`details.scope`), `origin_not_allowed`, `secret_key_required`, `not_staff`.'
+      description: 'The credential is valid but not enough: `scope_missing` (`details.scope`), `origin_not_allowed`, `secret_key_required`, `not_staff`. On `inscribe` routes the order ledger may also refuse the end user: `user_store_refused`, `wallet_primary_disabled`, `network_mismatch`, `media_not_available_for_wallet_users`, `company_address_not_allowed`, `brc20_not_available_for_wallet_users`, or `forbidden` for any other refusal.'
       headers:
         X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
       content:
@@ -4156,6 +4185,14 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: { code: unknown_network, message: 'no network "testnet"; use mainnet, testnet4 or signet', request_id: req_01JEZ9AB3C4D5E6F7G8H9J0K1Q, details: { networks: [mainnet, testnet4, signet] } } }
+    NotAvailable:
+      description: '`not_available`: the capability exists but is not available on this network yet (wallet on mainnet until its upstream is decided).'
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: not_available, message: 'wallet is not available on btc/mainnet yet', request_id: req_01JEZ9AB3C4D5E6F7G8H9J0K1V, details: { capability: wallet } } }
     Conflict:
       description: 'The request conflicts with existing state; `code` says how: `ticker_taken`, `name_taken`, `address_already_linked`, `expired_challenge`.'
       headers:
@@ -4348,7 +4385,7 @@ components:
         type: { type: string, enum: [publishable, secret] }
         name: { type: string, maxLength: 100 }
         app: { type: string, maxLength: 64, description: The app this key belongs to. }
-        prefix: { type: string, description: The first characters of the key, to recognise it. }
+        prefix: { type: string, description: "The first characters of the key, to recognise it." }
         scopes: { type: array, items: { $ref: '#/components/schemas/Scope' } }
         allowed_origins:
           type: array
@@ -4455,7 +4492,7 @@ components:
       properties:
         network: { $ref: '#/components/schemas/Network' }
         fee_rate: { type: number }
-        commit_vsize: { type: integer, description: Commit vsize once signed, for the assumed inputs and one change output. }
+        commit_vsize: { type: integer, description: "Commit vsize once signed, for the assumed inputs and one change output." }
         commit_fee_sats: { type: integer }
         reveals:
           type: array
@@ -4550,7 +4587,7 @@ components:
       type: object
       required: [psbt, txid, vsize, fee_sats, input_sats, outputs, change_vout, change_sats]
       properties:
-        psbt: { type: string, contentEncoding: base64, description: Unsigned commit PSBT (BIP174, version 0), base64. }
+        psbt: { type: string, contentEncoding: base64, description: "Unsigned commit PSBT (BIP174, version 0), base64." }
         txid: { allOf: [{ $ref: '#/components/schemas/Txid' }], description: The commit txid; fixed before signing because every input is segwit. }
         vsize: { type: integer, description: Expected vsize once signed. }
         fee_sats: { type: integer }
@@ -4563,7 +4600,7 @@ components:
       required: [item_index, psbt, txid, inscription_id, commit_vout, commit_address, input_sats, postage_sats, fee_sats, vsize, recipient_address, leaf_version, tap_leaf_script, control_block, leaf_hash]
       properties:
         item_index: { type: integer, minimum: 0 }
-        psbt: { type: string, contentEncoding: base64, description: Unsigned reveal PSBT, base64. }
+        psbt: { type: string, contentEncoding: base64, description: "Unsigned reveal PSBT, base64." }
         txid: { $ref: '#/components/schemas/Txid' }
         inscription_id: { type: string, pattern: '^[0-9a-f]{64}i0$', description: '`<txid>i0`.' }
         commit_vout: { type: integer, minimum: 0 }
@@ -4588,13 +4625,14 @@ components:
         reveals: { type: array, items: { $ref: '#/components/schemas/PsbtReveal' } }
         totals:
           type: object
-          required: [required_sats, commit_fee_sats, reveal_fees_sats, postage_sats, change_sats]
+          required: [required_sats, commit_fee_sats, reveal_fees_sats, postage_sats, change_sats, total_fee_sats]
           properties:
             required_sats: { type: integer }
             commit_fee_sats: { type: integer }
             reveal_fees_sats: { type: integer }
             postage_sats: { type: integer }
             change_sats: { type: integer }
+            total_fee_sats: { type: integer, description: 'commit fee plus every reveal fee, as the engine computed it' }
 
     # ── broadcast ───────────────────────────────────────────────────────────
     BroadcastTransaction:
@@ -4605,7 +4643,7 @@ components:
       description: Exactly one of `hex` or `psbt`.
       properties:
         hex: { allOf: [{ $ref: '#/components/schemas/Hex' }], maxLength: 800000, description: A signed raw transaction. }
-        psbt: { type: string, contentEncoding: base64, maxLength: 1100000, description: A finalized PSBT, base64; the platform extracts the transaction. }
+        psbt: { type: string, contentEncoding: base64, maxLength: 1100000, description: "A finalized PSBT, base64; the platform extracts the transaction." }
     BroadcastRequest:
       type: object
       required: [transactions]
@@ -5224,12 +5262,12 @@ components:
       - {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/BlockspaceBlockDetail'}}}
     TokenEntry:
       type: object
-      required: [token_id, protocol, ref, op, a_bytes, b_bytes, c_bytes]
+      required: [token_id, protocol, ref, a_bytes, b_bytes, c_bytes]
       properties:
         token_id: {type: integer}
         protocol: {type: string}
         ref: {type: string}
-        op: {type: string}
+        op: {type: string, description: 'The operation, when the books record it per transaction (absent today).'}
         a_bytes: {type: number}
         b_bytes: {type: number}
         c_bytes: {type: number}
@@ -5542,10 +5580,10 @@ components:
       required: [collection_id, rank, name, protocol, family, kind, provenance, members, inscriptions, attributed, share]
       properties:
         collection_id: {type: integer}
-        rank: {type: integer}
+        rank: {type: [integer, 'null'], description: 'Rank by attributed bytes; null on getCollection, whose source answer does not rank.'}
         name: {type: string}
         protocol: {type: string}
-        family: {type: string}
+        family: {type: [string, 'null'], description: 'Null on getCollection, whose source answer does not name it.'}
         kind: {type: string}
         provenance: {type: string, description: '`asserted` (a published list) or `derived` (e.g. parent/child).'}
         members: {type: integer}
