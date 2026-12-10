@@ -9,7 +9,8 @@ To release:
 1. On `unstable` (a pull request as always), bump the version of each SDK you
    want released: `python/pyproject.toml` and/or `typescript/package.json`.
 2. Open a pull request from `unstable` into `stable`. Its check `promotion`
-   fails unless it comes from `unstable` and at least one version is bumped.
+   fails unless it comes from `unstable`, at least one version is bumped, and
+   every SDK whose directory changed has a new version.
    CI (drift check, tests, builds) must be green too.
 3. A DevOps Team member merges it. The workflow `release` builds, then waits
    in environment `release` until another DevOps Team member approves.
@@ -17,8 +18,8 @@ To release:
    (wheel and sdist) or `ts-vX.Y.Z` (the `npm pack` tarball), each with a
    `SHA256SUMS`; then `sdks-py-v<py>-ts-v<ts>` with both SDKs' current files
    and one `SHA256SUMS`, marked as GitHub's latest Release; then it moves the
-   tag `latest` to the released commit. An SDK that was not bumped goes into
-   `sdks-*` from its existing Release, byte for byte.
+   tag `latest` to the released commit. `sdks-*` always carries this run's
+   approved build of both SDKs; no version is ever released twice.
 
 Releases are immutable (a repository setting): no file of a published
 Release can be replaced, and its tag never moves. That is why `latest` is a
@@ -29,8 +30,10 @@ forward with a new version. Versions with a pre-release part (`0.1.0b1`,
 The build job holds no credential. The release job is the only one that may
 write (`contents: write`); it never checks out the repository, checks every
 file against `SHA256SUMS`, refuses files it does not list, and stops if
-`stable` moved while it waited. Only the DevOps Team and that job create,
-move or delete the release tags (a tag ruleset).
+`stable` moved while it waited. Only the DevOps Team and the repository's
+deploy key create, move or delete the release tags (a tag ruleset); the key
+is a secret of environment `release` alone, so only an approved run pushes
+them.
 
 The workflows (`ci`, `release`, `contract-sync`), the rulesets and the
 environments are managed by Scribbitt/infrastructure (`nix/github/`,
