@@ -1,0 +1,83 @@
+# Managed by Scribbitt/infrastructure (nix/github/workflows/blockspace-sdk/ci.yml, ADR-186).
+# Do not edit here: change it there; an estate apply writes it.
+# CI of BLOCKdotSPACE/blockspace-sdk (BLOCKSPACE-174, BLOCKSPACE-254, ADR-186):
+# regenerate both SDKs from the pinned contract and fail on drift, then run
+# both SDKs' tests (against the Prism mock of the contract) and strict type
+# checks, and build the packages. On a pull request into `stable`, `promotion`
+# also requires that it comes from this repository's `unstable` and bumps at
+# least one SDK version (the `stable` ruleset requires both checks).
+# Self-hosted only (ADR-144). The `if:` keeps fork pull requests off our
+# runners only as long as the fork leaves it in place: the control is the
+# repository's "require approval for all outside contributors" setting
+# (ADR-186; set by an owner, the provider cannot).
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [unstable]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sdk:
+    name: generate, drift check, tests, build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos, k8s, blockspace]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Pinned generators and mock
+        run: nix develop -c just tools
+
+      - name: Contract pin and generated code are current
+        run: nix develop -c just check-drift
+
+      - name: Tests against the mock, strict type checks
+        run: nix develop -c just test
+
+      - name: Packages build
+        run: nix develop -c just build
+
+  promotion:
+    name: promotion
+    if: github.event_name == 'pull_request' && github.base_ref == 'stable' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos, k8s, blockspace]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: From unstable, and at least one SDK version bumped
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$HEAD_REF" = unstable ] \
+            || { echo "::error::pull requests into stable come from $GITHUB_REPOSITORY:unstable only (this one: $HEAD_REPO:$HEAD_REF)"; exit 1; }
+          py() { git show "$1:python/pyproject.toml" | python3 -c 'import sys, tomllib; print(tomllib.loads(sys.stdin.read())["project"]["version"])'; }
+          ts() { git show "$1:typescript/package.json" | python3 -c 'import sys, json; print(json.load(sys.stdin)["version"])'; }
+          echo "python $(py "$BASE_SHA") -> $(py "$HEAD_SHA"); typescript $(ts "$BASE_SHA") -> $(ts "$HEAD_SHA")"
+          [ "$(py "$BASE_SHA")" != "$(py "$HEAD_SHA")" ] || [ "$(ts "$BASE_SHA")" != "$(ts "$HEAD_SHA")" ] \
+            || { echo "::error::no SDK version bumped: raise python/pyproject.toml or typescript/package.json"; exit 1; }
+          # A changed SDK needs a new version too: release.yml never releases a version twice.
+          for kind in py:python ts:typescript; do
+            k=${kind%%:*}; dir=${kind#*:}
+            if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- "$dir/" && [ "$($k "$BASE_SHA")" = "$($k "$HEAD_SHA")" ]; then
+              echo "::error::$dir/ changed but its version did not: bump it"; exit 1
+            fi
+          done
