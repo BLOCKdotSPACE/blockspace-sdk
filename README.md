@@ -24,6 +24,15 @@ pinned copy of `contracts/platform.openapi.yaml` in Scribbitt/backend-core
 - a PSBT helper: the unsigned commit and reveal PSBTs, their total fee, and a
   signer hook. The SDK never holds a key; your wallet signs.
 
+## Releases
+
+Every merge into `stable` releases: `py-vX.Y.Z` and `ts-vX.Y.Z` for each SDK
+whose version is new, and `sdks-py-v…-ts-v…` with both SDKs' current files and
+one `SHA256SUMS`. The newest pair is always
+<https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/latest>, and the git
+tag `latest` points at its commit. Releases are immutable. How releasing works:
+`docs/RELEASING.md`.
+
 ## Python
 
 ### Install
