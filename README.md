@@ -57,7 +57,27 @@ synchronous and typed: `client.btc.<network>.<capability>.<operation>` has
 static types (mypy, IDE completion), and `inscribe` does not type-check on
 `mainnet`. `staff_token=` authorises `client.platform` key management.
 
-## TypeScript (`npm install @blockdotspace/sdk`)
+## TypeScript
+
+### Install
+
+Each `ts-vX.Y.Z` tag is a GitHub Release with the `npm pack` tarball and a
+`SHA256SUMS` (public npm comes later). Check the download, then install it:
+
+```sh
+V=X.Y.Z
+base=https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/download/ts-v$V
+curl -fsSLO "$base/blockdotspace-sdk-$V.tgz" -fsSLO "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+npm install "./blockdotspace-sdk-$V.tgz"
+```
+
+Or straight from the Release:
+`npm install https://github.com/BLOCKdotSPACE/blockspace-sdk/releases/download/ts-vX.Y.Z/blockdotspace-sdk-X.Y.Z.tgz`.
+npm then records the tarball's integrity hash in `package-lock.json` and checks
+it on every later install; compare the first download with `SHA256SUMS`.
+
+### Use
 
 ```ts
 import { Client, BlockspaceError } from "@blockdotspace/sdk";

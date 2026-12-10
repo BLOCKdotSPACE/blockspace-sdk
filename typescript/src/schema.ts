@@ -1707,7 +1707,7 @@ export interface paths {
         };
         /**
          * Get an address's sat balance
-         * @description Confirmed and unconfirmed sats of one address.
+         * @description Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["getAddressBalance"];
         put?: never;
@@ -1732,7 +1732,7 @@ export interface paths {
         };
         /**
          * List an address's UTXOs
-         * @description Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes.
+         * @description Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["listAddressUtxos"];
         put?: never;
@@ -1757,7 +1757,7 @@ export interface paths {
         };
         /**
          * List an address's transactions
-         * @description Every transaction touching one address, oldest first, unconfirmed last.
+         * @description Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["listAddressHistory"];
         put?: never;
@@ -1782,7 +1782,7 @@ export interface paths {
         };
         /**
          * List an address's unconfirmed transactions
-         * @description Unconfirmed transactions touching one address.
+         * @description Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["listAddressMempool"];
         put?: never;
@@ -1807,7 +1807,7 @@ export interface paths {
         };
         /**
          * Get a raw transaction
-         * @description The serialized transaction, confirmed or in the mempool.
+         * @description The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["getRawTransaction"];
         put?: never;
@@ -1832,7 +1832,7 @@ export interface paths {
         };
         /**
          * Get a transaction's merkle proof
-         * @description The merkle branch proving a confirmed transaction is in its block (SPV).
+         * @description The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501 `not_available` for now.
          */
         get: operations["getMerkleProof"];
         put?: never;
@@ -1857,7 +1857,7 @@ export interface paths {
         };
         /**
          * Get the tip header
-         * @description The current best block header.
+         * @description The current best block header. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["getTipHeader"];
         put?: never;
@@ -1882,7 +1882,7 @@ export interface paths {
         };
         /**
          * Get a block header
-         * @description The header at one height.
+         * @description The header at one height. On mainnet it answers 501 `not_available` for now.
          */
         get: operations["getBlockHeader"];
         put?: never;
@@ -1909,7 +1909,7 @@ export interface paths {
         put?: never;
         /**
          * Check outpoints before spending
-         * @description Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it.
+         * @description Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it answers 501 `not_available` for now.
          */
         post: operations["checkOutpoints"];
         delete?: never;
@@ -2411,7 +2411,7 @@ export interface components {
             name: string;
             /** @description The app this key belongs to. */
             app: string;
-            /** @description The first characters of the key */
+            /** @description The first characters of the key, to recognise it. */
             prefix: string;
             scopes: components["schemas"]["Scope"][];
             /** @description Browser origins a publishable key works from. Empty for secret keys. */
@@ -2500,7 +2500,7 @@ export interface components {
         PsbtEstimate: {
             network: components["schemas"]["Network"];
             fee_rate: number;
-            /** @description Commit vsize once signed */
+            /** @description Commit vsize once signed, for the assumed inputs and one change output. */
             commit_vsize: number;
             commit_fee_sats: number;
             reveals: {
@@ -2567,7 +2567,7 @@ export interface components {
             item_index: number | null;
         };
         PsbtCommit: {
-            /** @description Unsigned commit PSBT (BIP174 */
+            /** @description Unsigned commit PSBT (BIP174, version 0), base64. */
             psbt: string;
             /** @description The commit txid; fixed before signing because every input is segwit. */
             txid: components["schemas"]["Txid"];
@@ -2582,7 +2582,7 @@ export interface components {
         };
         PsbtReveal: {
             item_index: number;
-            /** @description Unsigned reveal PSBT */
+            /** @description Unsigned reveal PSBT, base64. */
             psbt: string;
             txid: components["schemas"]["Txid"];
             /** @description `<txid>i0`. */
@@ -2617,13 +2617,15 @@ export interface components {
                 reveal_fees_sats: number;
                 postage_sats: number;
                 change_sats: number;
+                /** @description commit fee plus every reveal fee, as the engine computed it */
+                total_fee_sats: number;
             };
         };
         /** @description Exactly one of `hex` or `psbt`. */
         BroadcastTransaction: {
             /** @description A signed raw transaction. */
             hex?: components["schemas"]["Hex"];
-            /** @description A finalized PSBT */
+            /** @description A finalized PSBT, base64; the platform extracts the transaction. */
             psbt?: string;
         };
         BroadcastRequest: {
@@ -3074,7 +3076,8 @@ export interface components {
             token_id: number;
             protocol: string;
             ref: string;
-            op: string;
+            /** @description The operation, when the books record it per transaction (absent today). */
+            op?: string;
             a_bytes: number;
             b_bytes: number;
             c_bytes: number;
@@ -3324,10 +3327,12 @@ export interface components {
         };
         Collection: {
             collection_id: number;
-            rank: number;
+            /** @description Rank by attributed bytes; null on getCollection, whose source answer does not rank. */
+            rank: number | null;
             name: string;
             protocol: string;
-            family: string;
+            /** @description Null on getCollection, whose source answer does not name it. */
+            family: string | null;
             kind: string;
             /** @description `asserted` (a published list) or `derived` (e.g. parent/child). */
             provenance: string;
@@ -3893,7 +3898,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The credential is valid but not enough: `scope_missing` (`details.scope`), `origin_not_allowed`, `secret_key_required`, `not_staff`. */
+        /** @description The credential is valid but not enough: `scope_missing` (`details.scope`), `origin_not_allowed`, `secret_key_required`, `not_staff`. On `inscribe` routes the order ledger may also refuse the end user: `user_store_refused`, `wallet_primary_disabled`, `network_mismatch`, `media_not_available_for_wallet_users`, `company_address_not_allowed`, `brc20_not_available_for_wallet_users`, or `forbidden` for any other refusal. */
         Forbidden: {
             headers: {
                 "X-Request-Id": components["headers"]["X-Request-Id"];
@@ -3934,6 +3939,28 @@ export interface components {
                  *             "testnet4",
                  *             "signet"
                  *           ]
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `not_available`: the capability exists but is not available on this network yet (wallet on mainnet until its upstream is decided). */
+        NotAvailable: {
+            headers: {
+                "X-Request-Id": components["headers"]["X-Request-Id"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "not_available",
+                 *         "message": "wallet is not available on btc/mainnet yet",
+                 *         "request_id": "req_01JEZ9AB3C4D5E6F7G8H9J0K1V",
+                 *         "details": {
+                 *           "capability": "wallet"
                  *         }
                  *       }
                  *     }
@@ -4570,7 +4597,38 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["Unprocessable"];
+            /**
+             * @description The request is well-formed but cannot be estimated. Codes:
+             *     `unsupported_input_type` (`details.input_index`),
+             *     `address_network_mismatch` (`details.field`),
+             *     `content_too_large` (`details.item_index`, `details.max_bytes`),
+             *     `postage_below_dust` (`details.item_index`, `details.minimum`),
+             *     `fee_rate_too_low` (`details.minimum`), `transaction_too_large`,
+             *     `feature_not_supported` (`details.field`; "not built by the engine
+             *     yet: more than one item, metaprotocol, key origins, prev_tx,
+             *     sequence"). `fee_cap_exceeded` applies to the build route only.
+             */
+            422: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "feature_not_supported",
+                     *         "message": "More than one item is not built by the engine yet.",
+                     *         "request_id": "req_01JEZ9C4M2W8Y5R7T3K6N1P0QB",
+                     *         "details": {
+                     *           "field": "items"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             429: components["responses"]["RateLimited"];
             503: components["responses"]["UpstreamUnavailable"];
         };
@@ -4686,7 +4744,8 @@ export interface operations {
                      *         "commit_fee_sats": 385,
                      *         "reveal_fees_sats": 355,
                      *         "postage_sats": 546,
-                     *         "change_sats": 23714
+                     *         "change_sats": 23714,
+                     *         "total_fee_sats": 740
                      *       }
                      *     }
                      */
@@ -4705,7 +4764,11 @@ export interface operations {
              *     `invalid_public_key`, `content_too_large` (`details.item_index`,
              *     `details.max_bytes`), `postage_below_dust` (`details.item_index`,
              *     `details.minimum`), `fee_rate_too_low` (`details.minimum`),
-             *     `duplicate_input`, `transaction_too_large`.
+             *     `duplicate_input`, `transaction_too_large`,
+             *     `fee_cap_exceeded` (`details.total_fee_sats`, `details.cap_sats`;
+             *     mainnet only), `feature_not_supported` (`details.field`; "not built
+             *     by the engine yet: more than one item, metaprotocol, key origins,
+             *     prev_tx, sequence").
              */
             422: {
                 headers: {
@@ -8743,6 +8806,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -8805,6 +8869,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -8866,6 +8931,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -8927,6 +8993,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -8978,6 +9045,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -9036,6 +9104,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -9085,6 +9154,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -9136,6 +9206,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -9213,6 +9284,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
