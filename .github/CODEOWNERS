@@ -1,0 +1,7 @@
+# Managed by Scribbitt/infrastructure (nix/github/blockspace.nix, ADR-186). Do not edit here.
+# What runs with a secret or a write token: a change needs a DevOps Team approval.
+/.github/ @BLOCKdotSPACE/devops-team
+/justfile @BLOCKdotSPACE/devops-team
+/flake.nix @BLOCKdotSPACE/devops-team
+/flake.lock @BLOCKdotSPACE/devops-team
+/tools/ @BLOCKdotSPACE/devops-team

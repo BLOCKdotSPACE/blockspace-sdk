@@ -29,6 +29,10 @@ name: release
 on:
   push:
     branches: [stable]
+  # BLOCKSPACE-260: a fresh run of the head of `stable`, started by agents with a
+  # blockspace-fleet token so the run's actor is the App and a DevOps Team member
+  # can approve it (a re-run keeps the original actor, and with it self review).
+  workflow_dispatch:
 
 permissions: {}
 
@@ -38,7 +42,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'BLOCKdotSPACE/blockspace-sdk'
+    if: github.repository == 'BLOCKdotSPACE/blockspace-sdk' && github.ref == 'refs/heads/stable'
     runs-on: [self-hosted, nixos, k8s, blockspace]
     timeout-minutes: 30
     permissions:
