@@ -1,15 +1,29 @@
 # Managed by Scribbitt/infrastructure (nix/github/workflows/blockspace-sdk/contract-sync.yml, ADR-186).
 # Do not edit here: change it there; an estate apply writes it.
 # Nightly contract check of BLOCKdotSPACE/blockspace-sdk (BLOCKSPACE-254,
-# ADR-186): compares the pinned contract with backend-core `unstable`'s
-# contracts/platform.openapi.yaml and, on drift, opens (or leaves open) one
-# regeneration pull request into `unstable`.
+# BLOCKSPACE-260, ADR-186): compares the pinned contract with backend-core
+# `unstable`'s contracts/platform.openapi.yaml and, on drift, opens a
+# regeneration pull request into `unstable` (one per contract version).
 #
-# Credential: the sync App (ADR-186 amendment "unstable and stable"), read on
-# Scribbitt/backend-core and contents + pull requests on this repository, its
-# id and key secrets of environment `contract-sync`, which only `unstable` may
-# use. Its pull request is the App's, so CI runs on it as on any other. With no
-# secret the job reports the drift and opens nothing. Self-hosted only (ADR-144).
+# Credential: the App blockspace-fleet (one App, ADR-186 amendment), its id and
+# key secrets of environment `contract-sync`, which only `unstable` may use. The
+# key can switch off every release gate and App tokens keep the App's ruleset
+# bypasses, so repository code never runs in a job that holds the key:
+#
+#   fetch  key, no checkout: a contents:read token for $CONTRACT_REPO (the App
+#          must be installed on it: BLOCKdotSPACE/backend-core after
+#          BLOCKSPACE-262); its `unstable` contract, compared with the pinned
+#          hash (read through the API).
+#   regen  no environment, no secret: checkout, the three pinned files written
+#          as `just update-contract` writes them, `just generate`, a patch.
+#   pr     key, no repository code: a contents + pull_requests token for this
+#          repository, a fresh clone with no global or system git config, the
+#          patch applied, a branch pushed, the pull request opened. The token
+#          cannot change workflow files (no `workflows` permission); code-owned
+#          paths still need a DevOps Team approval in the pull request.
+#
+# Without the secrets, or an installation on $CONTRACT_REPO, `fetch` says so and opens
+# nothing. Self-hosted only (ADR-144).
 
 name: contract-sync
 
@@ -21,69 +35,162 @@ on:
 permissions:
   contents: read
 
+env:
+  # The one place that names the contract's repository (moving to BLOCKdotSPACE, BLOCKSPACE-262).
+  CONTRACT_REPO: Scribbitt/backend-core
+
 concurrency:
   group: contract-sync
   cancel-in-progress: false
 
 jobs:
-  sync:
-    if: github.repository == 'BLOCKdotSPACE/blockspace-sdk'
+  fetch:
+    if: github.repository == 'BLOCKdotSPACE/blockspace-sdk' && github.ref == 'refs/heads/unstable'
     runs-on: [self-hosted, nixos, k8s, blockspace]
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment: contract-sync
+    outputs:
+      sha: ${{ steps.fetch.outputs.sha }}
+      hash: ${{ steps.fetch.outputs.hash }}
     steps:
-      - name: App tokens
-        id: app
+      - name: The contract of backend-core unstable, if it differs from the pin
+        id: fetch
         env:
           APP_ID: ${{ secrets.SYNC_APP_ID }}
           APP_KEY: ${{ secrets.SYNC_APP_KEY }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ -z "$APP_ID" ] || [ -z "$APP_KEY" ]; then
-            echo "::warning::environment contract-sync has no SYNC_APP_ID/SYNC_APP_KEY: no drift check (ADR-186)"
-            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+            echo "::warning::environment contract-sync has no SYNC_APP_ID/SYNC_APP_KEY: no drift check (ADR-186)"; exit 0
           fi
           key=$(mktemp); trap 'rm -f "$key"' EXIT; printf '%s\n' "$APP_KEY" > "$key"
           b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
           now=$(date +%s)
           body=$(printf '{"alg":"RS256","typ":"JWT"}' | b64).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now-60)) $((now+540)) "$APP_ID" | b64)
           jwt="$body.$(printf '%s' "$body" | openssl dgst -sha256 -sign "$key" -binary | b64)"
-          tok() {
-            id=$(curl -fsS -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$1/installation" | jq -r .id)
-            curl -fsS -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
-              "https://api.github.com/app/installations/$id/access_tokens" -d "{\"repositories\":[\"${1#*/}\"]}" | jq -r .token
-          }
-          read_tok=$(tok Scribbitt/backend-core); write_tok=$(tok "$GITHUB_REPOSITORY")
-          echo "::add-mask::$read_tok"; echo "::add-mask::$write_tok"
-          { echo "ok=true"; echo "read=$read_tok"; echo "write=$write_tok"; } >> "$GITHUB_OUTPUT"
+          echo "::add-mask::$jwt"
+          # Only a 404 means "not installed there"; any other failure (bad key, outage) fails the run.
+          code=$(curl -sS --max-time 30 -o "$RUNNER_TEMP/installation.json" -w '%%{http_code}' \
+            -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$CONTRACT_REPO/installation")
+          case "$code" in
+            200) id=$(jq -er .id "$RUNNER_TEMP/installation.json") ;;
+            404) echo "::warning::blockspace-fleet has no installation on $CONTRACT_REPO: no drift check (ADR-186)"; exit 0 ;;
+            *) echo "::error::installation lookup for $CONTRACT_REPO answered $code"; exit 1 ;;
+          esac
+          read_tok=$(curl -fsS --max-time 30 -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/app/installations/$id/access_tokens" \
+            -d "{\"repositories\":[\"${CONTRACT_REPO#*/}\"],\"permissions\":{\"contents\":\"read\"}}" | jq -er .token)
+          echo "::add-mask::$read_tok"
+          sha=$(GH_TOKEN=$read_tok gh api "repos/$CONTRACT_REPO/commits/unstable" --jq .sha)
+          mkdir -p "$RUNNER_TEMP/contract"
+          GH_TOKEN=$read_tok gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$CONTRACT_REPO/contents/contracts/platform.openapi.yaml?ref=$sha" > "$RUNNER_TEMP/contract/platform.openapi.yaml"
+          want=$(sha256sum "$RUNNER_TEMP/contract/platform.openapi.yaml" | cut -d' ' -f1)
+          have=$(gh api -H 'Accept: application/vnd.github.raw' "repos/$GH_REPO/contents/contract/platform.openapi.yaml.sha256?ref=unstable" | cut -d' ' -f1)
+          if [ "$want" = "$have" ]; then echo "contract current (backend-core unstable $sha)"; exit 0; fi
+          { echo "sha=$sha"; echo "hash=$want"; } >> "$GITHUB_OUTPUT"
 
+      - if: steps.fetch.outputs.sha != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: contract
+          path: ${{ runner.temp }}/contract/platform.openapi.yaml
+          if-no-files-found: error
+          retention-days: 3
+
+  regen:
+    needs: fetch
+    if: needs.fetch.outputs.sha != ''
+    runs-on: [self-hosted, nixos, k8s, blockspace]
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.regen.outputs.changed }}
+    steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: steps.app.outputs.ok == 'true'
         with:
           ref: unstable
-          token: ${{ steps.app.outputs.write }}
-
-      - name: Drift, and the pull request
-        if: steps.app.outputs.ok == 'true'
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: contract
+          path: ${{ runner.temp }}/contract
+      - name: Pin the new contract, regenerate, a patch
+        id: regen
         env:
-          READ: ${{ steps.app.outputs.read }}
-          WRITE: ${{ steps.app.outputs.write }}
+          SHA: ${{ needs.fetch.outputs.sha }}
         run: |
           set -euo pipefail
-          sha=$(GH_TOKEN=$READ gh api repos/Scribbitt/backend-core/commits/unstable --jq .sha)
-          want=$(GH_TOKEN=$READ gh api -H 'Accept: application/vnd.github.raw' "repos/Scribbitt/backend-core/contents/contracts/platform.openapi.yaml?ref=$sha" | sha256sum | cut -d' ' -f1)
-          have=$(cut -d' ' -f1 contract/platform.openapi.yaml.sha256)
-          if [ "$want" = "$have" ]; then echo "contract current (backend-core unstable $sha)"; exit 0; fi
-          branch="contract-sync/${sha:0:12}"
-          if [ -n "$(GH_TOKEN=$WRITE gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad backend-core sha"; exit 1; }
+          # What `just update-contract` writes, from the fetched file (this job has no token for $CONTRACT_REPO).
+          cp "$RUNNER_TEMP/contract/platform.openapi.yaml" contract/platform.openapi.yaml
+          printf 'repository: %s\npath: contracts/platform.openapi.yaml\nref: %s\n' "$CONTRACT_REPO" "$SHA" > contract/SOURCE
+          (cd contract && sha256sum platform.openapi.yaml > platform.openapi.yaml.sha256)
+          nix develop -c just generate
+          git add -A
+          if git diff --cached --quiet; then echo "no change after regeneration"; exit 0; fi
+          git diff --cached --binary > "$RUNNER_TEMP/contract.patch"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.regen.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: contract-patch
+          path: ${{ runner.temp }}/contract.patch
+          if-no-files-found: error
+          retention-days: 3
+
+  pr:
+    needs: [fetch, regen]
+    if: needs.regen.outputs.changed == 'true'
+    runs-on: [self-hosted, nixos, k8s, blockspace]
+    timeout-minutes: 15
+    environment: contract-sync
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: contract-patch
+          path: ${{ runner.temp }}/in
+
+      - name: Branch and pull request
+        env:
+          APP_ID: ${{ secrets.SYNC_APP_ID }}
+          APP_KEY: ${{ secrets.SYNC_APP_KEY }}
+          SHA: ${{ needs.fetch.outputs.sha }}
+          HASH: ${{ needs.fetch.outputs.hash }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::bad backend-core sha"; exit 1; }
+          [[ "$HASH" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::bad contract hash"; exit 1; }
+          key=$(mktemp); trap 'rm -f "$key"' EXIT; printf '%s\n' "$APP_KEY" > "$key"
+          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now=$(date +%s)
+          body=$(printf '{"alg":"RS256","typ":"JWT"}' | b64).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now-60)) $((now+540)) "$APP_ID" | b64)
+          jwt="$body.$(printf '%s' "$body" | openssl dgst -sha256 -sign "$key" -binary | b64)"
+          echo "::add-mask::$jwt"
+          id=$(curl -fsS --max-time 30 -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/installation" | jq -er .id)
+          WRITE=$(curl -fsS --max-time 30 -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/app/installations/$id/access_tokens" \
+            -d "{\"repositories\":[\"${GITHUB_REPOSITORY#*/}\"],\"permissions\":{\"contents\":\"write\",\"pull_requests\":\"write\"}}" | jq -er .token)
+          echo "::add-mask::$WRITE"
+          # Named after the contract, not the commit: an unchanged contract never opens a second PR.
+          branch="contract-sync/${HASH:0:12}"
+          if [ -n "$(GH_TOKEN=$WRITE gh pr list -R "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[].number')" ]; then
             echo "pull request for $branch already open"; exit 0
           fi
-          git switch -c "$branch"
-          GH_TOKEN=$READ nix develop -c just update-contract "$sha"
-          git add -A
-          git -c user.name='blockspace-sdk contract sync' -c user.email='noreply@block.space' \
-            commit -q -m "contract: backend-core unstable ${sha:0:12}, SDKs regenerated"
-          git push -q origin "$branch"
-          GH_TOKEN=$WRITE gh pr create --base unstable --head "$branch" \
-            --title "contract: backend-core unstable ${sha:0:12}" \
-            --body "The pinned contract differs from backend-core \`unstable\` ($sha). This regenerates both SDKs from it. Review the \`contract/\` diff; a version bump comes with the promotion to \`stable\`."
+          # A clean git: no global or system config, a fresh clone (its .git/config is git's own).
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"; w="$RUNNER_TEMP/w"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$WRITE" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c http.extraheader="$auth" clone -q --depth 1 -b unstable "https://github.com/$GITHUB_REPOSITORY" "$w"
+          git -C "$w" switch -q -c "$branch"
+          git -C "$w" apply --index "$RUNNER_TEMP/in/contract.patch"
+          git -C "$w" -c user.name='blockspace-sdk contract sync' -c user.email='noreply@block.space' \
+            commit -q -m "contract: backend-core unstable ${SHA:0:12}, SDKs regenerated"
+          git -C "$w" -c http.extraheader="$auth" push -q origin "$branch"
+          GH_TOKEN=$WRITE gh pr create -R "$GITHUB_REPOSITORY" --base unstable --head "$branch" \
+            --title "contract: backend-core unstable ${SHA:0:12}" \
+            --body "The pinned contract differs from backend-core \`unstable\` ($SHA). This regenerates both SDKs from it. Review the \`contract/\` diff; a version bump comes with the promotion to \`stable\`."
