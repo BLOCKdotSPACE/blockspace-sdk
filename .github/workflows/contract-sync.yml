@@ -36,8 +36,8 @@ permissions:
   contents: read
 
 env:
-  # The one place that names the contract's repository (moving to BLOCKdotSPACE, BLOCKSPACE-262).
-  CONTRACT_REPO: Scribbitt/backend-core
+  # The one place that names the contract's repository (in BLOCKdotSPACE since 2026-12-22, BLOCKSPACE-262).
+  CONTRACT_REPO: BLOCKdotSPACE/backend-core
 
 concurrency:
   group: contract-sync
