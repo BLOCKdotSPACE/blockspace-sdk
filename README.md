@@ -6,7 +6,7 @@ Bitcoin data (`chain`, `analytics`, `wallet`, `fees`), client-signed inscribing
 (`inscribe`).
 
 Both are generated from one contract, `contract/platform.openapi.yaml`, a
-pinned copy of `contracts/platform.openapi.yaml` in Scribbitt/backend-core
+pinned copy of `contracts/platform.openapi.yaml` in BLOCKdotSPACE/backend-core
 (`contract/SOURCE` names the commit). A thin hand-written layer in each adds:
 
 - each route gets only the credentials its contract names: `X-Blockspace-Key`
