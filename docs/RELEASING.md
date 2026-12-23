@@ -49,7 +49,7 @@ backend-core `unstable` and, when they differ, opens a pull request (one per
 backend-core commit) into `unstable` that vendors the new contract and regenerates both SDKs (it needs
 the sync App's secrets in environment `contract-sync`; without them it only
 says so). By hand: `just update-contract <backend-core ref>` (needs read
-access to Scribbitt/backend-core). CI checks that the generated code matches
+access to BLOCKdotSPACE/backend-core). CI checks that the generated code matches
 the vendored contract; that the vendored contract is backend-core's at
 `contract/SOURCE` is checked by the reviewer of the pull request (`git diff`
 of `contract/`).
