@@ -72,7 +72,8 @@ jobs:
           jwt="$body.$(printf '%s' "$body" | openssl dgst -sha256 -sign "$key" -binary | b64)"
           echo "::add-mask::$jwt"
           # Only a 404 means "not installed there"; any other failure (bad key, outage) fails the run.
-          code=$(curl -sS --max-time 30 -o "$RUNNER_TEMP/installation.json" -w '%%{http_code}' \
+          # The format is split ('%' then '{'): the estate escapes a literal percent-brace (BLOCKSPACE-282).
+          code=$(curl -sS --max-time 30 -o "$RUNNER_TEMP/installation.json" -w '%''{http_code}' \
             -H "Authorization: Bearer $jwt" -H 'Accept: application/vnd.github+json' \
             "https://api.github.com/repos/$CONTRACT_REPO/installation")
           case "$code" in
