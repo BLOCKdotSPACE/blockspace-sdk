@@ -49,7 +49,7 @@ build:
     if [ -d typescript ]; then cd typescript && npm run -s build && npm pack -q --pack-destination ../dist; fi
 
 update-contract ref:
-    gh api -H 'Accept: application/vnd.github.raw' "repos/Scribbitt/backend-core/contents/contracts/platform.openapi.yaml?ref={{ref}}" > contract/platform.openapi.yaml
-    sha=$(gh api "repos/Scribbitt/backend-core/commits/{{ref}}" --jq .sha); printf 'repository: Scribbitt/backend-core\npath: contracts/platform.openapi.yaml\nref: %s\n' "$sha" > contract/SOURCE
+    gh api -H 'Accept: application/vnd.github.raw' "repos/BLOCKdotSPACE/backend-core/contents/contracts/platform.openapi.yaml?ref={{ref}}" > contract/platform.openapi.yaml
+    sha=$(gh api "repos/BLOCKdotSPACE/backend-core/commits/{{ref}}" --jq .sha); printf 'repository: BLOCKdotSPACE/backend-core\npath: contracts/platform.openapi.yaml\nref: %s\n' "$sha" > contract/SOURCE
     cd contract && sha256sum platform.openapi.yaml > platform.openapi.yaml.sha256
     just generate

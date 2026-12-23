@@ -318,6 +318,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/{chain}/{network}/broadcast/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The chain. Only `btc` today; `ltc`, `doge` and `zec` may follow. */
+                chain: components["parameters"]["Chain"];
+                /** @description The network. There is no default. */
+                network: components["parameters"]["Network"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dry-run transactions (testmempoolaccept)
+         * @description Asks the node whether 1 to 25 signed transactions would be accepted
+         *     into its mempool, without broadcasting anything (bitcoind
+         *     `testmempoolaccept`). Several entries are evaluated as one package,
+         *     parents first. Each result says `allowed`; a refusal carries the
+         *     node's `reject_reason`.
+         *
+         *     Test networks only for now: mainnet answers `501 not_available`
+         *     without calling the node (the mainnet broadcast user may call
+         *     `sendrawtransaction` alone, D5).
+         */
+        post: operations["testTransactions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/{chain}/{network}/broadcast/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The chain. Only `btc` today; `ltc`, `doge` and `zec` may follow. */
+                chain: components["parameters"]["Chain"];
+                /** @description The network. There is no default. */
+                network: components["parameters"]["Network"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a package (submitpackage)
+         * @description Submits 1 to 25 signed transactions as one package (bitcoind
+         *     `submitpackage`): a child with its unconfirmed parents, parents
+         *     first, so a low-fee parent is accepted together with the child that
+         *     pays for it (CPFP) instead of being refused on its own.
+         *
+         *     On success every entry is `accepted` and `replaced_transactions`
+         *     lists what the package replaced. When the node rejects the package,
+         *     `422 tx_rejected` carries `details.reason` and the per-entry
+         *     `details.results` (`rejected` entries with the node's `reason`).
+         *
+         *     Test networks only for now: mainnet answers `501 not_available`
+         *     without calling the node (D5).
+         */
+        post: operations["submitPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/{chain}/{network}/chain/blocks": {
         parameters: {
             query?: never;
@@ -532,7 +601,7 @@ export interface paths {
         };
         /**
          * List transfers
-         * @description Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by protocol, asset, transaction, address or height range.
+         * @description Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by protocol, asset, transaction, address or height range. Coverage. Transfers are materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
          */
         get: operations["listTransfers"];
         put?: never;
@@ -557,7 +626,7 @@ export interface paths {
         };
         /**
          * List an asset's transfers
-         * @description Movements of one asset, newest first by default.
+         * @description Movements of one asset, newest first by default. Coverage. Transfers are materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
          */
         get: operations["listAssetTransfers"];
         put?: never;
@@ -582,7 +651,7 @@ export interface paths {
         };
         /**
          * List an address's transfers
-         * @description Asset movements into or out of one address, newest first by default.
+         * @description Asset movements into or out of one address, newest first by default. Coverage. Transfers are materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
          */
         get: operations["listAddressTransfers"];
         put?: never;
@@ -1707,7 +1776,7 @@ export interface paths {
         };
         /**
          * Get an address's sat balance
-         * @description Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
+         * @description Confirmed and unconfirmed sats of one address.
          */
         get: operations["getAddressBalance"];
         put?: never;
@@ -1732,7 +1801,7 @@ export interface paths {
         };
         /**
          * List an address's UTXOs
-         * @description Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
+         * @description Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes.
          */
         get: operations["listAddressUtxos"];
         put?: never;
@@ -1757,7 +1826,7 @@ export interface paths {
         };
         /**
          * List an address's transactions
-         * @description Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501 `not_available` for now.
+         * @description Every transaction touching one address, oldest first, unconfirmed last.
          */
         get: operations["listAddressHistory"];
         put?: never;
@@ -1782,7 +1851,7 @@ export interface paths {
         };
         /**
          * List an address's unconfirmed transactions
-         * @description Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
+         * @description Unconfirmed transactions touching one address.
          */
         get: operations["listAddressMempool"];
         put?: never;
@@ -1807,9 +1876,37 @@ export interface paths {
         };
         /**
          * Get a raw transaction
-         * @description The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available` for now.
+         * @description The serialized transaction, confirmed or in the mempool.
          */
         get: operations["getRawTransaction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/{chain}/{network}/wallet/transactions/{txid}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The chain. Only `btc` today; `ltc`, `doge` and `zec` may follow. */
+                chain: components["parameters"]["Chain"];
+                /** @description The network. There is no default. */
+                network: components["parameters"]["Network"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a transaction's status
+         * @description Whether the node knows the transaction: `confirmed` (with `block_hash`,
+         *     `block_height` and `confirmations`), `mempool`, or `not_found`
+         *     (unknown, or its block left the active chain). Test networks only for
+         *     now: mainnet answers `501 not_available` without calling the node.
+         */
+        get: operations["getTransactionStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1832,7 +1929,7 @@ export interface paths {
         };
         /**
          * Get a transaction's merkle proof
-         * @description The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501 `not_available` for now.
+         * @description The merkle branch proving a confirmed transaction is in its block (SPV).
          */
         get: operations["getMerkleProof"];
         put?: never;
@@ -1857,7 +1954,7 @@ export interface paths {
         };
         /**
          * Get the tip header
-         * @description The current best block header. On mainnet it answers 501 `not_available` for now.
+         * @description The current best block header.
          */
         get: operations["getTipHeader"];
         put?: never;
@@ -1882,7 +1979,7 @@ export interface paths {
         };
         /**
          * Get a block header
-         * @description The header at one height. On mainnet it answers 501 `not_available` for now.
+         * @description The header at one height.
          */
         get: operations["getBlockHeader"];
         put?: never;
@@ -1909,7 +2006,7 @@ export interface paths {
         put?: never;
         /**
          * Check outpoints before spending
-         * @description Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it answers 501 `not_available` for now.
+         * @description Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it.
          */
         post: operations["checkOutpoints"];
         delete?: never;
@@ -1932,7 +2029,7 @@ export interface paths {
         };
         /**
          * Get fee rates
-         * @description Fee-rate tiers in sat/vB, aggregated from the fee oracle's estimators.
+         * @description Fee-rate tiers in sat/vB, from the network's own fee estimator (its mempool backend, or on a private signet the node's floor with estimated=false).
          */
         get: operations["getFees"];
         put?: never;
@@ -2638,6 +2735,33 @@ export interface components {
                 /** @enum {string} */
                 status: "accepted" | "already_known";
             }[];
+        };
+        TestTransactionsResult: {
+            results: {
+                index: number;
+                txid: components["schemas"]["Txid"];
+                wtxid?: components["schemas"]["Txid"];
+                /** @description Whether the node would accept it into its mempool. */
+                allowed: boolean;
+                /** @description Virtual size in vbytes (when allowed). */
+                vsize?: number;
+                /** @description The transaction's fee in satoshis (when allowed). */
+                fee_sats?: number;
+                /** @description The node's reason (bitcoind `reject-reason`, or `package-error` for the package as a whole). */
+                reject_reason?: string;
+            }[];
+        };
+        SubmitPackageResult: {
+            results: {
+                index: number;
+                txid: components["schemas"]["Txid"];
+                /** @enum {string} */
+                status: "accepted" | "rejected";
+                /** @description The node's reason for a rejected entry. */
+                reason?: string;
+            }[];
+            /** @description Transactions the package replaced in the mempool. */
+            replaced_transactions: components["schemas"]["Txid"][];
         };
         Block: {
             height: number;
@@ -3572,6 +3696,19 @@ export interface components {
             txid: components["schemas"]["Txid"];
             hex: components["schemas"]["Hex"];
         };
+        TransactionStatusRead: {
+            data: {
+                txid: components["schemas"]["Txid"];
+                /** @enum {string} */
+                status: "confirmed" | "mempool" | "not_found";
+                /** @description The block that holds it (confirmed only). */
+                block_hash?: string;
+                /** @description That block's height (confirmed only). */
+                block_height?: number;
+                /** @description Blocks on top */
+                confirmations?: number;
+            };
+        };
         RawTransactionRead: components["schemas"]["ReadMeta"] & {
             data: components["schemas"]["RawTransaction"];
         };
@@ -3621,7 +3758,7 @@ export interface components {
             minimum: number | null;
             /** @description False when the network has no fee market (a private signet) and every tier is the node's floor. */
             estimated: boolean;
-            /** @description Lowest rate our Libre Relay node accepts (mainnet only). */
+            /** @description Lowest rate our Libre Relay node accepts (mainnet only); null when no Libre Relay reading is available. */
             relay_floor: number | null;
             /** Format: date-time */
             fetched_at: string;
@@ -4892,6 +5029,179 @@ export interface operations {
                 };
             };
             429: components["responses"]["RateLimited"];
+            503: components["responses"]["UpstreamUnavailable"];
+        };
+    };
+    testTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The chain. Only `btc` today; `ltc`, `doge` and `zec` may follow. */
+                chain: components["parameters"]["Chain"];
+                /** @description The network. There is no default. */
+                network: components["parameters"]["Network"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "transactions": [
+                 *         {
+                 *           "hex": "02000000000101c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a291807f6e5d4c2b1a9f6c0e7d3b0100000000fdffffff028503000000000000225120e4b258bd88f55ba30bdb8959f0231111887a82db0e806df04b15d4431b1dd5e6a25c0000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140b310c3fe363c4b3c2cf3eeabce9546152aec187ea489dc3d09ef72882532c1ea1e046efe503495757df3b2dd6ef768584646feb8d22a246d3a5ac665f855f8a300000000"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["BroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description The node's answer per transaction; nothing was broadcast. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "results": [
+                     *         {
+                     *           "index": 0,
+                     *           "txid": "33cedfdf37c4c0b4145a3093915cbfe9668057e07502247842ef488139c8abc1",
+                     *           "wtxid": "8a1d1c7c6a7ff0c0b3e4c40e2d2fb4a4e9d6bba4d10f58c8f2f0e6f4f1a1c2b3",
+                     *           "allowed": true,
+                     *           "vsize": 153,
+                     *           "fee_sats": 1530
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TestTransactionsResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A transaction could not be decoded (`invalid_transaction`, `psbt_not_finalized`), or the node refused the request as a whole (`tx_rejected`, `details.reason`). */
+            422: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "tx_rejected",
+                     *         "message": "The node refused the transactions.",
+                     *         "request_id": "req_01JEZ9F7Q3X1B6D8H2J4L5N7PS",
+                     *         "details": {
+                     *           "reason": "TX decode failed"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
+            503: components["responses"]["UpstreamUnavailable"];
+        };
+    };
+    submitPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The chain. Only `btc` today; `ltc`, `doge` and `zec` may follow. */
+                chain: components["parameters"]["Chain"];
+                /** @description The network. There is no default. */
+                network: components["parameters"]["Network"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "transactions": [
+                 *         {
+                 *           "hex": "02000000000101c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a291807f6e5d4c2b1a9f6c0e7d3b0100000000fdffffff028503000000000000225120e4b258bd88f55ba30bdb8959f0231111887a82db0e806df04b15d4431b1dd5e6a25c0000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140b310c3fe363c4b3c2cf3eeabce9546152aec187ea489dc3d09ef72882532c1ea1e046efe503495757df3b2dd6ef768584646feb8d22a246d3a5ac665f855f8a300000000"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["BroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description The package was accepted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "results": [
+                     *         {
+                     *           "index": 0,
+                     *           "txid": "33cedfdf37c4c0b4145a3093915cbfe9668057e07502247842ef488139c8abc1",
+                     *           "status": "accepted"
+                     *         },
+                     *         {
+                     *           "index": 1,
+                     *           "txid": "f63076bbe9f7416b87b2620d6b8f8228cc4df775a1cb760f4a22247714c04b90",
+                     *           "status": "accepted"
+                     *         }
+                     *       ],
+                     *       "replaced_transactions": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SubmitPackageResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The package was rejected (`tx_rejected`) or an entry could not be decoded (`invalid_transaction`, `psbt_not_finalized`). */
+            422: {
+                headers: {
+                    "X-Request-Id": components["headers"]["X-Request-Id"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "tx_rejected",
+                     *         "message": "The package was rejected by the network.",
+                     *         "request_id": "req_01JEZ9F7Q3X1B6D8H2J4L5N7PT",
+                     *         "details": {
+                     *           "reason": "transaction failed",
+                     *           "results": [
+                     *             {
+                     *               "index": 0,
+                     *               "txid": "33cedfdf37c4c0b4145a3093915cbfe9668057e07502247842ef488139c8abc1",
+                     *               "status": "rejected",
+                     *               "reason": "min relay fee not met"
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
             503: components["responses"]["UpstreamUnavailable"];
         };
     };
@@ -9038,6 +9348,51 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["RawTransactionRead"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            501: components["responses"]["NotAvailable"];
+            503: components["responses"]["UpstreamUnavailable"];
+        };
+    };
+    getTransactionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The chain. Only `btc` today; `ltc`, `doge` and `zec` may follow. */
+                chain: components["parameters"]["Chain"];
+                /** @description The network. There is no default. */
+                network: components["parameters"]["Network"];
+                /** @description Transaction id. */
+                txid: components["schemas"]["Txid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get a transaction's status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "txid": "0f4c3a9b2e1d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c0b",
+                     *         "status": "confirmed",
+                     *         "block_hash": "0000000a1f6b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef01234567",
+                     *         "block_height": 129870,
+                     *         "confirmations": 5
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TransactionStatusRead"];
                 };
             };
             400: components["responses"]["BadRequest"];

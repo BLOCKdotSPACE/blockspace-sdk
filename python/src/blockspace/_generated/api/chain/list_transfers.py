@@ -148,7 +148,10 @@ def sync_detailed(
     """List transfers
 
      Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by
-    protocol, asset, transaction, address or height range.
+    protocol, asset, transaction, address or height range. Coverage. Transfers are materialized per
+    source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window
+    of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their
+    refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListTransfersChain):
@@ -213,7 +216,10 @@ def sync(
     """List transfers
 
      Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by
-    protocol, asset, transaction, address or height range.
+    protocol, asset, transaction, address or height range. Coverage. Transfers are materialized per
+    source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window
+    of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their
+    refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListTransfersChain):
@@ -273,7 +279,10 @@ async def asyncio_detailed(
     """List transfers
 
      Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by
-    protocol, asset, transaction, address or height range.
+    protocol, asset, transaction, address or height range. Coverage. Transfers are materialized per
+    source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window
+    of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their
+    refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListTransfersChain):
@@ -336,7 +345,10 @@ async def asyncio(
     """List transfers
 
      Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by
-    protocol, asset, transaction, address or height range.
+    protocol, asset, transaction, address or height range. Coverage. Transfers are materialized per
+    source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window
+    of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their
+    refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListTransfersChain):

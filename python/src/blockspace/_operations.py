@@ -62,6 +62,7 @@ OPERATIONS: dict[str, Op] = {
     'get_source': Op('get_source', 'chain', True, False, True, None, False),
     'get_tip_header': Op('get_tip_header', 'wallet', True, False, True, None, False),
     'get_token': Op('get_token', 'analytics', True, False, True, None, False),
+    'get_transaction_status': Op('get_transaction_status', 'wallet', True, False, True, None, False),
     'list_address_balances': Op('list_address_balances', 'chain', True, False, True, None, True),
     'list_address_history': Op('list_address_history', 'wallet', True, False, True, None, True),
     'list_address_mempool': Op('list_address_mempool', 'wallet', True, False, True, None, True),
@@ -108,6 +109,8 @@ OPERATIONS: dict[str, Op] = {
     'lookup_census': Op('lookup_census', 'analytics', True, False, True, None, False),
     'remove_media_collection_item': Op('remove_media_collection_item', 'inscribe', True, True, True, 'user', False),
     'revoke_key': Op('revoke_key', 'platform', False, False, False, 'staff', False),
+    'submit_package': Op('submit_package', 'broadcast', True, False, True, None, False),
+    'test_transactions': Op('test_transactions', 'broadcast', True, False, True, None, False),
     'upload_media': Op('upload_media', 'inscribe', True, True, True, 'user', False),
     'verify_wallet_challenge': Op('verify_wallet_challenge', 'inscribe', True, True, True, 'user', False),
 }

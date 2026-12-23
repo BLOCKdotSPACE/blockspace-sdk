@@ -169,7 +169,8 @@ jobs:
               files "$dir"
             fi
           done
-          mkdir all && cp py/* ts/* all/ && rm all/SHA256SUMS && (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          # One cp per directory: a single cp refuses to put ts/SHA256SUMS over the just-copied py one.
+          mkdir all && cp py/* all/ && cp ts/* all/ && rm all/SHA256SUMS && (cd all && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           files all; mapfile -t F < <(awk '{ print $2 }' all/SHA256SUMS)
           bundle="sdks-py-v$PY-ts-v$TS"
           tag "$bundle"

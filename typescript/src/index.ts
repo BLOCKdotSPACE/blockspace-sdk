@@ -10,10 +10,17 @@
  * bearer token, retries `202 resolving` answers after their Retry-After within
  * a bound, follows `next` for paging, and throws BlockspaceError for every
  * error answer.
+ *
+ * Every call takes an optional last argument, `{ signal, onResponse }`:
+ *
+ *   const ac = new AbortController();
+ *   await client.btc.mainnet.fees.getFees(undefined, { signal: ac.signal });
+ *   await client.btc.mainnet.chain.listBlocks({ limit: 1 }, { onResponse: (r) => log(r.status, r.requestId) });
  */
 import { OPERATIONS } from "./operations.js";
 import type { components, operations } from "./schema.js";
 
+export { OPERATIONS } from "./operations.js";
 export type { components, operations, paths } from "./schema.js";
 export type Schemas = components["schemas"];
 
@@ -51,11 +58,26 @@ export type ResultOf<K extends OperationId> = operations[K]["responses"] extends
   : never;
 type ItemOf<K extends OperationId> = ResultOf<K> extends { data: (infer I)[] } ? I : never;
 
+/** Status and headers of a successful answer. */
+export interface ResponseInfo {
+  readonly status: number;
+  readonly headers: Headers;
+  readonly requestId: string | null;
+}
+
+/** Per-call options, the last argument of every call. */
+export interface CallOptions {
+  /** Aborts this call (the request, `202` retries and paging). */
+  signal?: AbortSignal;
+  /** Called with the final successful answer's status and headers (each page, when paging). */
+  onResponse?: (info: ResponseInfo) => void;
+}
+
 type CallArgs<K extends OperationId> = [keyof ArgsOf<K>] extends [never]
-  ? []
+  ? [args?: Record<string, never>, options?: CallOptions]
   : {} extends ArgsOf<K>
-    ? [args?: ArgsOf<K>]
-    : [args: ArgsOf<K>];
+    ? [args?: ArgsOf<K>, options?: CallOptions]
+    : [args: ArgsOf<K>, options?: CallOptions];
 
 /** One operation: call it for one answer. */
 export type Method<K extends OperationId> = ((...args: CallArgs<K>) => Promise<ResultOf<K>>) &
@@ -125,7 +147,7 @@ export class ResolvingTimeout extends BlockspaceError {
 
 export interface ClientOptions {
   baseUrl: string;
-  /** A publishable (`bs_pub_`) or secret (`bs_sec_`) key. Secret keys never belong in a browser. */
+  /** A publishable (`bs_pub_`) or secret (`bs_sec_`) key; legacy `bs_pk_` / `bs_sk_` keys still work. Secret keys never belong in a browser. */
   key?: string;
   /** The end user's token, sent as `Authorization: Bearer` on `inscribe` routes only. */
   userToken?: string;
@@ -158,8 +180,8 @@ export class Client {
   constructor(options: ClientOptions) {
     if (!options.baseUrl) throw new TypeError("baseUrl is required");
     this.#options = { ...options };
-    if (options.key?.startsWith("bs_sec_") && typeof (globalThis as { document?: unknown }).document !== "undefined") {
-      console.warn("blockspace: a secret key (bs_sec_) in a browser; use a publishable key (bs_pub_) there");
+    if (/^bs_(sec|sk)_/.test(options.key ?? "") && typeof (globalThis as { document?: unknown }).document !== "undefined") {
+      console.warn("blockspace: a secret key (bs_sec_, or legacy bs_sk_) in a browser; use a publishable key (bs_pub_) there");
     }
     const network = <N extends NetworkName>(name: N): NetworkApi<N> => {
       if (!(NETWORKS as readonly string[]).includes(name)) {
@@ -187,8 +209,9 @@ export class Client {
     args: ArgsOf<K> | undefined,
     chain: string | null,
     network: NetworkName | null,
+    options?: CallOptions,
   ): Promise<ResultOf<K>> {
-    const op: Operation = OPERATIONS[id];
+    const op: OperationInfo = OPERATIONS[id];
     const rest: Record<string, unknown> = { ...(args ?? {}) };
     const body = rest["body"];
     delete rest["body"];
@@ -208,22 +231,31 @@ export class Client {
       for (const v of Array.isArray(value) ? value : [value]) query.append(name, String(v));
     }
     const qs = query.toString();
-    return (await this.request(op, qs ? `${path}?${qs}` : path, body)) as ResultOf<K>;
+    return (await this.request(op, qs ? `${path}?${qs}` : path, body, options)) as ResultOf<K>;
   }
 
   /** Low-level: GET a `next` link with an operation's credentials. */
-  async follow<K extends OperationId>(id: K, next: string): Promise<ResultOf<K>> {
+  async follow<K extends OperationId>(id: K, next: string, options?: CallOptions): Promise<ResultOf<K>> {
     // `next` is a path on this API; anything else could carry the key elsewhere.
     if (!next.startsWith("/") || next.startsWith("//")) {
       throw new BlockspaceError(0, "invalid_next", `refusing to follow next=${JSON.stringify(next.slice(0, 100))}: not a path`);
     }
-    return (await this.request(OPERATIONS[id], next, undefined)) as ResultOf<K>;
+    return (await this.request(OPERATIONS[id], next, undefined, options)) as ResultOf<K>;
   }
 
-  private async request(op: Operation, pathAndQuery: string, body: unknown): Promise<unknown> {
+  private async request(op: OperationInfo, pathAndQuery: string, body: unknown, options?: CallOptions): Promise<unknown> {
     const o = this.#options;
     const fetch_ = o.fetch ?? globalThis.fetch;
-    const sleep = o.sleep ?? ((s: number) => new Promise<void>((r) => setTimeout(r, s * 1000)));
+    const signal = options?.signal;
+    // The default wait ends as soon as the caller aborts; an injected sleep is the caller's own.
+    const sleep =
+      o.sleep ??
+      ((s: number) =>
+        new Promise<void>((resolve, reject) => {
+          const onAbort = () => (clearTimeout(timer), reject(signal!.reason));
+          const timer = setTimeout(() => (signal?.removeEventListener("abort", onAbort), resolve()), s * 1000);
+          signal?.addEventListener("abort", onAbort, { once: true });
+        }));
     const maxWait = o.maxResolveWait ?? 60;
     // Each route gets only the credentials its contract security names.
     const headers: Record<string, string> = { accept: "application/json" };
@@ -234,13 +266,14 @@ export class Client {
     const url = o.baseUrl.replace(/\/+$/, "") + pathAndQuery;
     let waited = 0;
     for (let attempt = 0; attempt < MAX_RESOLVE_ATTEMPTS; attempt++) {
+      options?.signal?.throwIfAborted();
       const response = await fetch_(url, {
         method: op.method.toUpperCase(),
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         // A redirect would carry X-Blockspace-Key to wherever it points.
         redirect: "error",
-        signal: AbortSignal.timeout(o.timeoutMs ?? 30000),
+        signal: anySignal(AbortSignal.timeout(o.timeoutMs ?? 30000), options?.signal),
       });
       const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
       if (response.status === 202) {
@@ -248,11 +281,13 @@ export class Client {
         const wait = Math.max(retryAfter ?? 1, 1);
         if (waited + wait > maxWait) throw new ResolvingTimeout(response.headers.get("x-request-id"), waited, retryAfter);
         await sleep(wait);
+        options?.signal?.throwIfAborted();
         waited += wait;
         continue;
       }
       const text = await response.text();
       if (response.status >= 400) throw errorFrom(response, text, retryAfter);
+      options?.onResponse?.({ status: response.status, headers: response.headers, requestId: response.headers.get("x-request-id") });
       if (!text) return undefined;
       try {
         return JSON.parse(text);
@@ -264,7 +299,7 @@ export class Client {
   }
 }
 
-type Operation = {
+export type OperationInfo = {
   readonly group: string;
   readonly method: string;
   readonly path: string;
@@ -279,6 +314,21 @@ type Operation = {
 
 /** A 202 is retried at least a second apart and at most this many times, besides the maxResolveWait bound. */
 const MAX_RESOLVE_ATTEMPTS = 30;
+
+/** One signal that aborts when either does; AbortSignal.any is missing before Node 20. */
+function anySignal(a: AbortSignal, b?: AbortSignal): AbortSignal {
+  if (!b) return a;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([a, b]);
+  const c = new AbortController();
+  for (const s of [a, b]) {
+    if (s.aborted) {
+      c.abort(s.reason);
+      break;
+    }
+    s.addEventListener("abort", () => c.abort(s.reason), { once: true });
+  }
+  return c.signal;
+}
 
 /** Seconds from Retry-After (delta-seconds or HTTP-date), or null. */
 function parseRetryAfter(raw: string | null): number | null {
@@ -302,10 +352,10 @@ function errorFrom(response: Response, text: string, retryAfter: number | null):
 }
 
 function method<K extends OperationId>(client: Client, id: K, chain: string | null, network: NetworkName | null): Method<K> {
-  const call = (args?: ArgsOf<K>) => client.call(id, args, chain, network);
+  const call = (args?: ArgsOf<K>, options?: CallOptions) => client.call(id, args, chain, network, options);
   if (!OPERATIONS[id].paged) return call as unknown as Method<K>;
-  async function* pages(args?: ArgsOf<K>): AsyncGenerator<ResultOf<K>> {
-    let page = await call(args);
+  async function* pages(args?: ArgsOf<K>, options?: CallOptions): AsyncGenerator<ResultOf<K>> {
+    let page = await call(args, options);
     const seen = new Set<string>();
     for (;;) {
       yield page;
@@ -313,11 +363,11 @@ function method<K extends OperationId>(client: Client, id: K, chain: string | nu
       if (typeof next !== "string" || next === "") return;
       if (seen.has(next)) throw new BlockspaceError(0, "invalid_next", `the server repeated next=${JSON.stringify(next.slice(0, 100))}`);
       seen.add(next);
-      page = await client.follow(id, next);
+      page = await client.follow(id, next, options);
     }
   }
-  async function* iter(args?: ArgsOf<K>): AsyncGenerator<ItemOf<K>> {
-    for await (const page of pages(args)) yield* (page as unknown as { data: ItemOf<K>[] }).data;
+  async function* iter(args?: ArgsOf<K>, options?: CallOptions): AsyncGenerator<ItemOf<K>> {
+    for await (const page of pages(args, options)) yield* (page as unknown as { data: ItemOf<K>[] }).data;
   }
   return Object.assign(call, { pages, iter }) as unknown as Method<K>;
 }
@@ -325,7 +375,7 @@ function method<K extends OperationId>(client: Client, id: K, chain: string | nu
 function group(client: Client, name: string, chain: string | null, network: NetworkName | null): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const id of Object.keys(OPERATIONS) as OperationId[]) {
-    const op: Operation = OPERATIONS[id];
+    const op: OperationInfo = OPERATIONS[id];
     if (op.group !== name || op.scoped !== (chain !== null)) continue;
     if (op.testOnly && network === "mainnet") continue;
     out[id] = method(client, id, chain, network);
@@ -335,7 +385,7 @@ function group(client: Client, name: string, chain: string | null, network: Netw
 
 function networkApi<N extends NetworkName>(client: Client, chain: "btc", network: N): NetworkApi<N> {
   const api: Record<string, unknown> = { chainName: chain, name: network };
-  for (const op of Object.values(OPERATIONS) as Operation[]) {
+  for (const op of Object.values(OPERATIONS) as OperationInfo[]) {
     if (!op.scoped || api[op.group] !== undefined) continue;
     const g = group(client, op.group, chain, network);
     if (Object.keys(g).length > 0) api[op.group] = g;

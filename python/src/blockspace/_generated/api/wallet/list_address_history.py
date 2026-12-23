@@ -116,8 +116,7 @@ def sync_detailed(
 ) -> Response[AddressTxPage | Error]:
     """List an address's transactions
 
-     Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501
-    `not_available` for now.
+     Every transaction touching one address, oldest first, unconfirmed last.
 
     Args:
         chain (ListAddressHistoryChain):
@@ -160,8 +159,7 @@ def sync(
 ) -> AddressTxPage | Error | None:
     """List an address's transactions
 
-     Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501
-    `not_available` for now.
+     Every transaction touching one address, oldest first, unconfirmed last.
 
     Args:
         chain (ListAddressHistoryChain):
@@ -199,8 +197,7 @@ async def asyncio_detailed(
 ) -> Response[AddressTxPage | Error]:
     """List an address's transactions
 
-     Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501
-    `not_available` for now.
+     Every transaction touching one address, oldest first, unconfirmed last.
 
     Args:
         chain (ListAddressHistoryChain):
@@ -241,8 +238,7 @@ async def asyncio(
 ) -> AddressTxPage | Error | None:
     """List an address's transactions
 
-     Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501
-    `not_available` for now.
+     Every transaction touching one address, oldest first, unconfirmed last.
 
     Args:
         chain (ListAddressHistoryChain):

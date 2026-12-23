@@ -12,6 +12,14 @@ const page = await client.btc.mainnet.chain.listBlocks({ limit: 10 });
 for await (const block of client.btc.mainnet.chain.listBlocks.iter({ limit: 100 })) console.log(block.height);
 ```
 
+Keys are `bs_pub_` / `bs_sec_` (legacy `bs_pk_` / `bs_sk_` keys still work).
+Every call takes a last argument `{ signal, onResponse }`: `signal` cancels the
+call, including `202` retries and paging; `onResponse` gets
+`{ status, headers, requestId }` of each successful answer. `OPERATIONS`
+(method, path, `testOnly`, `keyed` per operation) is exported. For your own
+resolving UI, pass `maxResolveWait: 0`, catch `ResolvingTimeout` and use its
+`retryAfter` and `requestId`.
+
 ## Install
 
 Each `ts-vX.Y.Z` tag is a GitHub Release with the `npm pack` tarball and a

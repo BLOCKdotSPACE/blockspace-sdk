@@ -117,7 +117,7 @@ def sync_detailed(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
+    may carry an inscription or runes.
 
     Args:
         chain (ListAddressUtxosChain):
@@ -161,7 +161,7 @@ def sync(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
+    may carry an inscription or runes.
 
     Args:
         chain (ListAddressUtxosChain):
@@ -200,7 +200,7 @@ async def asyncio_detailed(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
+    may carry an inscription or runes.
 
     Args:
         chain (ListAddressUtxosChain):
@@ -242,7 +242,7 @@ async def asyncio(
     """List an address's UTXOs
 
      Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output
-    may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.
+    may carry an inscription or runes.
 
     Args:
         chain (ListAddressUtxosChain):

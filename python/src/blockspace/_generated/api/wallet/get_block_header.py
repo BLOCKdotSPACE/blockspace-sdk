@@ -102,7 +102,7 @@ def sync_detailed(
 ) -> Response[BlockHeaderRead | Error]:
     """Get a block header
 
-     The header at one height. On mainnet it answers 501 `not_available` for now.
+     The header at one height.
 
     Args:
         chain (GetBlockHeaderChain):
@@ -139,7 +139,7 @@ def sync(
 ) -> BlockHeaderRead | Error | None:
     """Get a block header
 
-     The header at one height. On mainnet it answers 501 `not_available` for now.
+     The header at one height.
 
     Args:
         chain (GetBlockHeaderChain):
@@ -171,7 +171,7 @@ async def asyncio_detailed(
 ) -> Response[BlockHeaderRead | Error]:
     """Get a block header
 
-     The header at one height. On mainnet it answers 501 `not_available` for now.
+     The header at one height.
 
     Args:
         chain (GetBlockHeaderChain):
@@ -206,7 +206,7 @@ async def asyncio(
 ) -> BlockHeaderRead | Error | None:
     """Get a block header
 
-     The header at one height. On mainnet it answers 501 `not_available` for now.
+     The header at one height.
 
     Args:
         chain (GetBlockHeaderChain):

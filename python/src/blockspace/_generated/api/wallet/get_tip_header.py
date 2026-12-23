@@ -97,7 +97,7 @@ def sync_detailed(
 ) -> Response[BlockHeaderRead | Error]:
     """Get the tip header
 
-     The current best block header. On mainnet it answers 501 `not_available` for now.
+     The current best block header.
 
     Args:
         chain (GetTipHeaderChain):
@@ -131,7 +131,7 @@ def sync(
 ) -> BlockHeaderRead | Error | None:
     """Get the tip header
 
-     The current best block header. On mainnet it answers 501 `not_available` for now.
+     The current best block header.
 
     Args:
         chain (GetTipHeaderChain):
@@ -160,7 +160,7 @@ async def asyncio_detailed(
 ) -> Response[BlockHeaderRead | Error]:
     """Get the tip header
 
-     The current best block header. On mainnet it answers 501 `not_available` for now.
+     The current best block header.
 
     Args:
         chain (GetTipHeaderChain):
@@ -192,7 +192,7 @@ async def asyncio(
 ) -> BlockHeaderRead | Error | None:
     """Get the tip header
 
-     The current best block header. On mainnet it answers 501 `not_available` for now.
+     The current best block header.
 
     Args:
         chain (GetTipHeaderChain):

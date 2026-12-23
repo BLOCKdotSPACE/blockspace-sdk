@@ -102,8 +102,7 @@ def sync_detailed(
 ) -> Response[Error | RawTransactionRead]:
     """Get a raw transaction
 
-     The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available`
-    for now.
+     The serialized transaction, confirmed or in the mempool.
 
     Args:
         chain (GetRawTransactionChain):
@@ -140,8 +139,7 @@ def sync(
 ) -> Error | RawTransactionRead | None:
     """Get a raw transaction
 
-     The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available`
-    for now.
+     The serialized transaction, confirmed or in the mempool.
 
     Args:
         chain (GetRawTransactionChain):
@@ -173,8 +171,7 @@ async def asyncio_detailed(
 ) -> Response[Error | RawTransactionRead]:
     """Get a raw transaction
 
-     The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available`
-    for now.
+     The serialized transaction, confirmed or in the mempool.
 
     Args:
         chain (GetRawTransactionChain):
@@ -209,8 +206,7 @@ async def asyncio(
 ) -> Error | RawTransactionRead | None:
     """Get a raw transaction
 
-     The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available`
-    for now.
+     The serialized transaction, confirmed or in the mempool.
 
     Args:
         chain (GetRawTransactionChain):
