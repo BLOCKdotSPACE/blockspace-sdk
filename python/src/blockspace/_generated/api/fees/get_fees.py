@@ -92,7 +92,8 @@ def sync_detailed(
 ) -> Response[Error | FeesRead]:
     """Get fee rates
 
-     Fee-rate tiers in sat/vB, aggregated from the fee oracle's estimators.
+     Fee-rate tiers in sat/vB, from the network's own fee estimator (its mempool backend, or on a private
+    signet the node's floor with estimated=false).
 
     Args:
         chain (GetFeesChain):
@@ -126,7 +127,8 @@ def sync(
 ) -> Error | FeesRead | None:
     """Get fee rates
 
-     Fee-rate tiers in sat/vB, aggregated from the fee oracle's estimators.
+     Fee-rate tiers in sat/vB, from the network's own fee estimator (its mempool backend, or on a private
+    signet the node's floor with estimated=false).
 
     Args:
         chain (GetFeesChain):
@@ -155,7 +157,8 @@ async def asyncio_detailed(
 ) -> Response[Error | FeesRead]:
     """Get fee rates
 
-     Fee-rate tiers in sat/vB, aggregated from the fee oracle's estimators.
+     Fee-rate tiers in sat/vB, from the network's own fee estimator (its mempool backend, or on a private
+    signet the node's floor with estimated=false).
 
     Args:
         chain (GetFeesChain):
@@ -187,7 +190,8 @@ async def asyncio(
 ) -> Error | FeesRead | None:
     """Get fee rates
 
-     Fee-rate tiers in sat/vB, aggregated from the fee oracle's estimators.
+     Fee-rate tiers in sat/vB, from the network's own fee estimator (its mempool backend, or on a private
+    signet the node's floor with estimated=false).
 
     Args:
         chain (GetFeesChain):

@@ -697,6 +697,124 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
 
+  /v1/{chain}/{network}/broadcast/test:
+    parameters:
+      - $ref: '#/components/parameters/Chain'
+      - $ref: '#/components/parameters/Network'
+    post:
+      tags: [broadcast]
+      operationId: testTransactions
+      summary: Dry-run transactions (testmempoolaccept)
+      description: |
+        Asks the node whether 1 to 25 signed transactions would be accepted
+        into its mempool, without broadcasting anything (bitcoind
+        `testmempoolaccept`). Several entries are evaluated as one package,
+        parents first. Each result says `allowed`; a refusal carries the
+        node's `reject_reason`.
+
+        Test networks only for now: mainnet answers `501 not_available`
+        without calling the node (the mainnet broadcast user may call
+        `sendrawtransaction` alone, D5).
+      security:
+        - SecretKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BroadcastRequest' }
+            example:
+              transactions:
+              - hex: 02000000000101c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a291807f6e5d4c2b1a9f6c0e7d3b0100000000fdffffff028503000000000000225120e4b258bd88f55ba30bdb8959f0231111887a82db0e806df04b15d4431b1dd5e6a25c0000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140b310c3fe363c4b3c2cf3eeabce9546152aec187ea489dc3d09ef72882532c1ea1e046efe503495757df3b2dd6ef768584646feb8d22a246d3a5ac665f855f8a300000000
+      responses:
+        '200':
+          description: The node's answer per transaction; nothing was broadcast.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TestTransactionsResult' }
+              example:
+                results:
+                  - { index: 0, txid: 33cedfdf37c4c0b4145a3093915cbfe9668057e07502247842ef488139c8abc1, wtxid: 8a1d1c7c6a7ff0c0b3e4c40e2d2fb4a4e9d6bba4d10f58c8f2f0e6f4f1a1c2b3, allowed: true, vsize: 153, fee_sats: 1530 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: A transaction could not be decoded (`invalid_transaction`, `psbt_not_finalized`), or the node refused the request as a whole (`tx_rejected`, `details.reason`).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: tx_rejected, message: The node refused the transactions., request_id: req_01JEZ9F7Q3X1B6D8H2J4L5N7PS, details: { reason: 'TX decode failed' } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '501': { $ref: '#/components/responses/NotAvailable' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /v1/{chain}/{network}/broadcast/package:
+    parameters:
+      - $ref: '#/components/parameters/Chain'
+      - $ref: '#/components/parameters/Network'
+    post:
+      tags: [broadcast]
+      operationId: submitPackage
+      summary: Submit a package (submitpackage)
+      description: |
+        Submits 1 to 25 signed transactions as one package (bitcoind
+        `submitpackage`): a child with its unconfirmed parents, parents
+        first, so a low-fee parent is accepted together with the child that
+        pays for it (CPFP) instead of being refused on its own.
+
+        On success every entry is `accepted` and `replaced_transactions`
+        lists what the package replaced. When the node rejects the package,
+        `422 tx_rejected` carries `details.reason` and the per-entry
+        `details.results` (`rejected` entries with the node's `reason`).
+
+        Test networks only for now: mainnet answers `501 not_available`
+        without calling the node (D5).
+      security:
+        - SecretKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BroadcastRequest' }
+            example:
+              transactions:
+              - hex: 02000000000101c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a291807f6e5d4c2b1a9f6c0e7d3b0100000000fdffffff028503000000000000225120e4b258bd88f55ba30bdb8959f0231111887a82db0e806df04b15d4431b1dd5e6a25c0000000000002251202a64b1ee3375f3bb4b367b8cb8384a47f73cf231717f827c6c6fbbf5aecf0c360140b310c3fe363c4b3c2cf3eeabce9546152aec187ea489dc3d09ef72882532c1ea1e046efe503495757df3b2dd6ef768584646feb8d22a246d3a5ac665f855f8a300000000
+      responses:
+        '200':
+          description: The package was accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmitPackageResult' }
+              example:
+                results:
+                  - { index: 0, txid: 33cedfdf37c4c0b4145a3093915cbfe9668057e07502247842ef488139c8abc1, status: accepted }
+                  - { index: 1, txid: f63076bbe9f7416b87b2620d6b8f8228cc4df775a1cb760f4a22247714c04b90, status: accepted }
+                replaced_transactions: []
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: The package was rejected (`tx_rejected`) or an entry could not be decoded (`invalid_transaction`, `psbt_not_finalized`).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  code: tx_rejected
+                  message: The package was rejected by the network.
+                  request_id: req_01JEZ9F7Q3X1B6D8H2J4L5N7PT
+                  details:
+                    reason: transaction failed
+                    results:
+                      - { index: 0, txid: 33cedfdf37c4c0b4145a3093915cbfe9668057e07502247842ef488139c8abc1, status: rejected, reason: 'min relay fee not met' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '501': { $ref: '#/components/responses/NotAvailable' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+
   # ── chain, analytics, wallet, fees, inscribe ───────────────────────────
   /v1/{chain}/{network}/chain/blocks:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
@@ -1041,7 +1159,7 @@ paths:
       tags: [chain]
       operationId: listTransfers
       summary: List transfers
-      description: Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by protocol, asset, transaction, address or height range.
+      description: Asset movements (mints, transfers, burns) across protocols, newest first by default. Filter by protocol, asset, transaction, address or height range. Coverage. Transfers are materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
       parameters:
       - {$ref: '#/components/parameters/Limit'}
       - {$ref: '#/components/parameters/Cursor'}
@@ -1094,7 +1212,7 @@ paths:
       tags: [chain]
       operationId: listAssetTransfers
       summary: List an asset's transfers
-      description: Movements of one asset, newest first by default.
+      description: Movements of one asset, newest first by default. Coverage. Transfers are materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
       parameters:
       - name: protocol
         in: path
@@ -1149,7 +1267,7 @@ paths:
       tags: [chain]
       operationId: listAddressTransfers
       summary: List an address's transfers
-      description: Asset movements into or out of one address, newest first by default.
+      description: Asset movements into or out of one address, newest first by default. Coverage. Transfers are materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
       parameters:
       - name: address
         in: path
@@ -3115,7 +3233,7 @@ paths:
       tags: [wallet]
       operationId: getAddressBalance
       summary: Get an address's sat balance
-      description: Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
+      description: Confirmed and unconfirmed sats of one address.
       parameters:
       - name: address
         in: path
@@ -3145,7 +3263,7 @@ paths:
       tags: [wallet]
       operationId: listAddressUtxos
       summary: List an address's UTXOs
-      description: 'Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes. On mainnet it answers 501 `not_available` for now.'
+      description: 'Unspent outputs of one address. Check them with `POST …/wallet/outpoints` before spending: an output may carry an inscription or runes.'
       parameters:
       - name: address
         in: path
@@ -3179,7 +3297,7 @@ paths:
       tags: [wallet]
       operationId: listAddressHistory
       summary: List an address's transactions
-      description: Every transaction touching one address, oldest first, unconfirmed last. On mainnet it answers 501 `not_available` for now.
+      description: Every transaction touching one address, oldest first, unconfirmed last.
       parameters:
       - name: address
         in: path
@@ -3213,7 +3331,7 @@ paths:
       tags: [wallet]
       operationId: listAddressMempool
       summary: List an address's unconfirmed transactions
-      description: Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
+      description: Unconfirmed transactions touching one address.
       parameters:
       - name: address
         in: path
@@ -3247,7 +3365,7 @@ paths:
       tags: [wallet]
       operationId: getRawTransaction
       summary: Get a raw transaction
-      description: The serialized transaction, confirmed or in the mempool. On mainnet it answers 501 `not_available` for now.
+      description: The serialized transaction, confirmed or in the mempool.
       parameters: [{name: txid, in: path, required: true, description: Transaction id., schema: {$ref: '#/components/schemas/Txid'}}]
       responses:
         '200':
@@ -3268,13 +3386,45 @@ paths:
         '429': {$ref: '#/components/responses/RateLimited'}
         '501': {$ref: '#/components/responses/NotAvailable'}
         '503': {$ref: '#/components/responses/UpstreamUnavailable'}
+  /v1/{chain}/{network}/wallet/transactions/{txid}/status:
+    parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
+    get:
+      tags: [wallet]
+      operationId: getTransactionStatus
+      summary: Get a transaction's status
+      description: |
+        Whether the node knows the transaction: `confirmed` (with `block_hash`,
+        `block_height` and `confirmations`), `mempool`, or `not_found`
+        (unknown, or its block left the active chain). Test networks only for
+        now: mainnet answers `501 not_available` without calling the node.
+      parameters: [{name: txid, in: path, required: true, description: Transaction id., schema: {$ref: '#/components/schemas/Txid'}}]
+      responses:
+        '200':
+          description: Get a transaction's status.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TransactionStatusRead'}
+              example:
+                data:
+                  txid: 0f4c3a9b2e1d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6f7e8d9c0b
+                  status: confirmed
+                  block_hash: 0000000a1f6b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef01234567
+                  block_height: 129870
+                  confirmations: 5
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '501': {$ref: '#/components/responses/NotAvailable'}
+        '503': {$ref: '#/components/responses/UpstreamUnavailable'}
   /v1/{chain}/{network}/wallet/transactions/{txid}/merkle-proof:
     parameters: [{$ref: '#/components/parameters/Chain'}, {$ref: '#/components/parameters/Network'}]
     get:
       tags: [wallet]
       operationId: getMerkleProof
       summary: Get a transaction's merkle proof
-      description: The merkle branch proving a confirmed transaction is in its block (SPV). On mainnet it answers 501 `not_available` for now.
+      description: The merkle branch proving a confirmed transaction is in its block (SPV).
       parameters:
       - {name: txid, in: path, required: true, description: Transaction id., schema: {$ref: '#/components/schemas/Txid'}}
       - name: height
@@ -3309,7 +3459,7 @@ paths:
       tags: [wallet]
       operationId: getTipHeader
       summary: Get the tip header
-      description: The current best block header. On mainnet it answers 501 `not_available` for now.
+      description: The current best block header.
       responses:
         '200':
           description: Get the tip header.
@@ -3335,7 +3485,7 @@ paths:
       tags: [wallet]
       operationId: getBlockHeader
       summary: Get a block header
-      description: The header at one height. On mainnet it answers 501 `not_available` for now.
+      description: The header at one height.
       parameters: [{name: height, in: path, required: true, description: Block height., schema: {type: integer, minimum: 0}}]
       responses:
         '200':
@@ -3362,7 +3512,7 @@ paths:
       tags: [wallet]
       operationId: checkOutpoints
       summary: Check outpoints before spending
-      description: 'Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it answers 501 `not_available` for now.'
+      description: 'Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats. Only `indexed: true` answers are definite. A read: a publishable key may call it.'
       requestBody:
         required: true
         content:
@@ -3403,7 +3553,7 @@ paths:
       tags: [fees]
       operationId: getFees
       summary: Get fee rates
-      description: Fee-rate tiers in sat/vB, aggregated from the fee oracle's estimators.
+      description: Fee-rate tiers in sat/vB, from the network's own fee estimator (its mempool backend, or on a private signet the node's floor with estimated=false).
       responses:
         '200':
           description: Get fee rates.
@@ -4663,6 +4813,38 @@ components:
               index: { type: integer, minimum: 0 }
               txid: { $ref: '#/components/schemas/Txid' }
               status: { type: string, enum: [accepted, already_known] }
+    TestTransactionsResult:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [index, txid, allowed]
+            properties:
+              index: { type: integer, minimum: 0 }
+              txid: { $ref: '#/components/schemas/Txid' }
+              wtxid: { $ref: '#/components/schemas/Txid' }
+              allowed: { type: boolean, description: Whether the node would accept it into its mempool. }
+              vsize: { type: integer, description: Virtual size in vbytes (when allowed). }
+              fee_sats: { type: integer, description: The transaction's fee in satoshis (when allowed). }
+              reject_reason: { type: string, description: "The node's reason (bitcoind `reject-reason`, or `package-error` for the package as a whole)." }
+    SubmitPackageResult:
+      type: object
+      required: [results, replaced_transactions]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [index, txid, status]
+            properties:
+              index: { type: integer, minimum: 0 }
+              txid: { $ref: '#/components/schemas/Txid' }
+              status: { type: string, enum: [accepted, rejected] }
+              reason: { type: string, description: The node's reason for a rejected entry. }
+        replaced_transactions: { type: array, items: { $ref: '#/components/schemas/Txid' }, description: Transactions the package replaced in the mempool. }
 
     # ── chain, analytics, wallet, fees, inscribe ──────────────────────────
     Block:
@@ -5897,6 +6079,19 @@ components:
       type: object
       required: [txid, hex]
       properties: {txid: {$ref: '#/components/schemas/Txid'}, hex: {$ref: '#/components/schemas/Hex'}}
+    TransactionStatusRead:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [txid, status]
+          properties:
+            txid: {$ref: '#/components/schemas/Txid'}
+            status: {type: string, enum: [confirmed, mempool, not_found]}
+            block_hash: {type: string, pattern: '^[0-9a-f]{64}$', description: The block that holds it (confirmed only).}
+            block_height: {type: integer, description: That block's height (confirmed only).}
+            confirmations: {type: integer, minimum: 1, description: Blocks on top, counting its own (confirmed only).}
     RawTransactionRead:
       allOf:
       - {$ref: '#/components/schemas/ReadMeta'}
@@ -5950,7 +6145,7 @@ components:
         fast: {type: [number, 'null'], description: sat/vB for the next block.}
         minimum: {type: [number, 'null'], description: The mempool's minimum (sat/vB).}
         estimated: {type: boolean, description: False when the network has no fee market (a private signet) and every tier is the node's floor.}
-        relay_floor: {type: [number, 'null'], description: Lowest rate our Libre Relay node accepts (mainnet only).}
+        relay_floor: {type: [number, 'null'], description: Lowest rate our Libre Relay node accepts (mainnet only); null when no Libre Relay reading is available.}
         fetched_at: {type: string, format: date-time}
         sources:
           type: array

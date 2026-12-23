@@ -209,6 +209,10 @@ class GetTokenOp(Protocol):
     def __call__(self, *, protocol: str, ref: str) -> TokenDetailRead: ...
 
 
+class GetTransactionStatusOp(Protocol):
+    def __call__(self, *, txid: str) -> TransactionStatusRead: ...
+
+
 class ListAddressBalancesOp(Protocol):
     def __call__(self, *, address: str, limit: int | Unset = ..., offset: int | Unset = ..., protocol: str | Unset = ...) -> BalancePage: ...
     def pages(self, *, address: str, limit: int | Unset = ..., offset: int | Unset = ..., protocol: str | Unset = ...) -> Iterator[BalancePage]: ...
@@ -479,6 +483,14 @@ class RevokeKeyOp(Protocol):
     def __call__(self, *, key_id: str) -> ApiKey: ...
 
 
+class SubmitPackageOp(Protocol):
+    def __call__(self, *, body: BroadcastRequest | dict[str, Any]) -> SubmitPackageResult: ...
+
+
+class TestTransactionsOp(Protocol):
+    def __call__(self, *, body: BroadcastRequest | dict[str, Any]) -> TestTransactionsResult: ...
+
+
 class UploadMediaOp(Protocol):
     def __call__(self, *, body: UploadMediaRequest | dict[str, Any]) -> MediaItem: ...
 
@@ -523,6 +535,8 @@ class AnalyticsGroup(Protocol):
 
 class BroadcastGroup(Protocol):
     broadcast_transactions: BroadcastTransactionsOp
+    submit_package: SubmitPackageOp
+    test_transactions: TestTransactionsOp
 
 
 class ChainGroup(Protocol):
@@ -602,6 +616,7 @@ class WalletGroup(Protocol):
     get_merkle_proof: GetMerkleProofOp
     get_raw_transaction: GetRawTransactionOp
     get_tip_header: GetTipHeaderOp
+    get_transaction_status: GetTransactionStatusOp
     list_address_history: ListAddressHistoryOp
     list_address_mempool: ListAddressMempoolOp
     list_address_utxos: ListAddressUtxosOp

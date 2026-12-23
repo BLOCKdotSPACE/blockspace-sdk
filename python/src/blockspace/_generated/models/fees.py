@@ -27,7 +27,8 @@ class Fees:
         minimum (float | None): The mempool's minimum (sat/vB).
         estimated (bool): False when the network has no fee market (a private signet) and every tier is the node's
             floor.
-        relay_floor (float | None): Lowest rate our Libre Relay node accepts (mainnet only).
+        relay_floor (float | None): Lowest rate our Libre Relay node accepts (mainnet only); null when no Libre Relay
+            reading is available.
         fetched_at (datetime.datetime):
         sources (list[FeesSourcesItem]): Which estimators answered; never their addresses.
     """

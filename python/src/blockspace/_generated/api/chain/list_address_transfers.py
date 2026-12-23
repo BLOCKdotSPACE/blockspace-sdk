@@ -145,7 +145,11 @@ def sync_detailed(
 ) -> Response[Error | TransferPage]:
     """List an address's transfers
 
-     Asset movements into or out of one address, newest first by default.
+     Asset movements into or out of one address, newest first by default. Coverage. Transfers are
+    materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a
+    rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the
+    height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's
+    indexed height.
 
     Args:
         chain (ListAddressTransfersChain):
@@ -203,7 +207,11 @@ def sync(
 ) -> Error | TransferPage | None:
     """List an address's transfers
 
-     Asset movements into or out of one address, newest first by default.
+     Asset movements into or out of one address, newest first by default. Coverage. Transfers are
+    materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a
+    rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the
+    height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's
+    indexed height.
 
     Args:
         chain (ListAddressTransfersChain):
@@ -256,7 +264,11 @@ async def asyncio_detailed(
 ) -> Response[Error | TransferPage]:
     """List an address's transfers
 
-     Asset movements into or out of one address, newest first by default.
+     Asset movements into or out of one address, newest first by default. Coverage. Transfers are
+    materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a
+    rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the
+    height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's
+    indexed height.
 
     Args:
         chain (ListAddressTransfersChain):
@@ -312,7 +324,11 @@ async def asyncio(
 ) -> Error | TransferPage | None:
     """List an address's transfers
 
-     Asset movements into or out of one address, newest first by default.
+     Asset movements into or out of one address, newest first by default. Coverage. Transfers are
+    materialized per source from when its refresh started; on btc mainnet, inscription transfers cover a
+    rolling window of the last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the
+    height their refresh began (no earlier history yet). `GET …/chain/sources` shows each source's
+    indexed height.
 
     Args:
         chain (ListAddressTransfersChain):

@@ -116,7 +116,7 @@ def sync_detailed(
 ) -> Response[AddressTxPage | Error]:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
+     Unconfirmed transactions touching one address.
 
     Args:
         chain (ListAddressMempoolChain):
@@ -159,7 +159,7 @@ def sync(
 ) -> AddressTxPage | Error | None:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
+     Unconfirmed transactions touching one address.
 
     Args:
         chain (ListAddressMempoolChain):
@@ -197,7 +197,7 @@ async def asyncio_detailed(
 ) -> Response[AddressTxPage | Error]:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
+     Unconfirmed transactions touching one address.
 
     Args:
         chain (ListAddressMempoolChain):
@@ -238,7 +238,7 @@ async def asyncio(
 ) -> AddressTxPage | Error | None:
     """List an address's unconfirmed transactions
 
-     Unconfirmed transactions touching one address. On mainnet it answers 501 `not_available` for now.
+     Unconfirmed transactions touching one address.
 
     Args:
         chain (ListAddressMempoolChain):

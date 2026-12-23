@@ -102,7 +102,7 @@ def sync_detailed(
 ) -> Response[AddressBalanceRead | Error]:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
+     Confirmed and unconfirmed sats of one address.
 
     Args:
         chain (GetAddressBalanceChain):
@@ -139,7 +139,7 @@ def sync(
 ) -> AddressBalanceRead | Error | None:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
+     Confirmed and unconfirmed sats of one address.
 
     Args:
         chain (GetAddressBalanceChain):
@@ -171,7 +171,7 @@ async def asyncio_detailed(
 ) -> Response[AddressBalanceRead | Error]:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
+     Confirmed and unconfirmed sats of one address.
 
     Args:
         chain (GetAddressBalanceChain):
@@ -206,7 +206,7 @@ async def asyncio(
 ) -> AddressBalanceRead | Error | None:
     """Get an address's sat balance
 
-     Confirmed and unconfirmed sats of one address. On mainnet it answers 501 `not_available` for now.
+     Confirmed and unconfirmed sats of one address.
 
     Args:
         chain (GetAddressBalanceChain):
