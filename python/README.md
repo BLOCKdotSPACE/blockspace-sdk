@@ -12,6 +12,13 @@ for block in client.btc.mainnet.chain.list_blocks.iter(limit=100):
     print(block.height)
 ```
 
+Keys are `bs_pub_` / `bs_sec_` (legacy `bs_pk_` / `bs_sk_` keys still work).
+`Client(on_response=fn)` calls `fn(ResponseInfo(status, headers, request_id))`
+for each successful answer; `blockspace.OPERATIONS` is the operation table. For
+your own resolving UI, pass `max_resolve_wait=0`, catch `ResolvingTimeout` and
+use its `retry_after` and `request_id`. There is no per-call cancellation (the
+client is synchronous; use `timeout`).
+
 ## Install
 
 Each `py-vX.Y.Z` tag is a GitHub Release with the wheel, the sdist and a

@@ -18,7 +18,7 @@ import importlib
 import inspect
 import time
 from collections.abc import Callable, Iterator
-from typing import TYPE_CHECKING, Any, Literal, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, overload
 
 import httpx
 
@@ -38,8 +38,17 @@ MIN_RESOLVE_SLEEP = 1.0
 MAX_RESOLVE_ATTEMPTS = 30
 
 
+class ResponseInfo(NamedTuple):
+    """Status and headers of a successful answer, for `Client(on_response=...)`."""
+
+    status: int
+    headers: httpx.Headers
+    request_id: str | None
+
+
 class Client:
-    """Entry point. `key` is a publishable (bs_pub_) or secret (bs_sec_) API key.
+    """Entry point. `key` is a publishable (bs_pub_) or secret (bs_sec_) API key
+    (legacy bs_pk_ / bs_sk_ keys still work).
 
     `user_token`: the end user's token, sent as `Authorization: Bearer` on
     `inscribe` routes (per user, prefer `client.with_user_token(token)`).
@@ -47,6 +56,8 @@ class Client:
 
     A read that answers `202 resolving` is retried after its Retry-After, for
     at most `max_resolve_wait` seconds in all; then ResolvingTimeout is raised.
+    `on_response`: called with a ResponseInfo (status, headers, request_id) for
+    each successful answer.
     The client is synchronous; close it (or use it as a context manager).
     """
 
@@ -61,6 +72,7 @@ class Client:
         max_resolve_wait: float = 60.0,
         sleep: Callable[[float], None] = time.sleep,
         httpx_args: dict[str, Any] | None = None,
+        on_response: Callable[[ResponseInfo], None] | None = None,
     ) -> None:
         self._base_url = base_url
         self._key = key
@@ -70,6 +82,7 @@ class Client:
         self._clients: dict[tuple[bool, str | None], _HttpClient] = {}
         self.max_resolve_wait = max_resolve_wait
         self._sleep = sleep
+        self._on_response = on_response
 
     def __repr__(self) -> str:
         return f"<blockspace.Client {self._base_url}>"  # never the key or a token
@@ -90,6 +103,7 @@ class Client:
             max_resolve_wait=self.max_resolve_wait,
             sleep=self._sleep,
             httpx_args=self._httpx_args,
+            on_response=self._on_response,
         )
 
     @property
@@ -155,12 +169,15 @@ class Client:
                 if not 200 <= status < 300:
                     raise BlockspaceError.from_response(response)
                 try:
-                    return module._build_response(client=http, response=response).parsed
+                    parsed = module._build_response(client=http, response=response).parsed
                 except (ValueError, KeyError, TypeError) as e:
                     raise BlockspaceError(
                         status, "invalid_response", f"the answer does not match the contract: {e}",
                         response.headers.get("X-Request-Id"),
                     ) from e
+                if self._on_response is not None:
+                    self._on_response(ResponseInfo(status, response.headers, response.headers.get("X-Request-Id")))
+                return parsed
             wait = max(parse_retry_after(response.headers.get("Retry-After")) or 0.0, MIN_RESOLVE_SLEEP)
             if waited + wait > self.max_resolve_wait:
                 raise ResolvingTimeout(response, waited)
