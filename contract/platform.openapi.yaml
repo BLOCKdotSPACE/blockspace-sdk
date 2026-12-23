@@ -37,6 +37,7 @@ info:
       minted for and have low rate limits. They may ship in a browser.
     - **Secret keys** (`bs_sec_…`) may carry any scope and are for servers only.
       `psbt`, `broadcast` and `inscribe` need a secret key.
+    - Keys minted before the bs_pub_/bs_sec_ prefixes (bs_pk_/bs_sk_) keep working.
 
     Scopes are `<capability>:<network>`, for example `chain:mainnet`,
     `psbt:mainnet` or `inscribe:testnet4`, and match the path prefix
@@ -85,6 +86,8 @@ servers:
     description: Local mock server (`just mock`), answers with the examples in this document
   - url: https://api.block.space
     description: Public beta (proposed hostname, spec open item 1; not live yet)
+  - url: https://platform.app.staging.ny.blkspc.dev
+    description: Staging gateway (test networks; company VPN only)
 
 security:
   - PublishableKey: []
@@ -4228,12 +4231,12 @@ components:
       description: |
         A publishable key (`bs_pub_…`): read scopes only, locked to its allowed
         origins (a request with another `Origin` gets `403 origin_not_allowed`),
-        low rate limit. Safe to ship in a browser.
+        low rate limit. Safe to ship in a browser. Keys minted before the bs_pub_/bs_sec_ prefixes (bs_pk_/bs_sk_) keep working.
     SecretKey:
       type: apiKey
       in: header
       name: X-Blockspace-Key
-      description: 'A secret key (`bs_sec_…`) with any scope, higher limits. Server-side only; never ship it to a browser.'
+      description: 'A secret key (`bs_sec_…`) with any scope, higher limits. Server-side only; never ship it to a browser. Keys minted before the bs_pub_/bs_sec_ prefixes (bs_pk_/bs_sk_) keep working.'
     UserToken:
       type: http
       scheme: bearer
