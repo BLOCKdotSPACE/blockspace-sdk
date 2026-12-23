@@ -126,10 +126,22 @@ parameters, and `body`) goes in one object; types come from the contract.
 Options: `userToken`, `staffToken`, `timeoutMs` (30 s), `maxResolveWait`
 (60 s), `fetch`. Redirects are refused (they would carry the key).
 Publishable keys (`bs_pub_`) are read-only and may ship in a browser; secret
-keys (`bs_sec_`) never should (the client warns). In a browser the platform
+keys (`bs_sec_`) never should (the client warns). Legacy `bs_pk_` / `bs_sk_`
+keys still work. In a browser the platform
 must expose `Retry-After` and `X-Request-Id` to CORS for the SDK to see them;
 otherwise retries step by one second. `client.btc.network(name)` with a
 union type is typed as the union of both shapes: narrow it first.
+
+Every call takes a last argument `{ signal, onResponse }`: `signal` (an
+`AbortSignal`) cancels the call, including `202` retries and paging;
+`onResponse` gets `{ status, headers, requestId }` of each successful answer.
+`OPERATIONS` (method, path, `testOnly`, `keyed` per operation) is exported.
+To show your own resolving UI, set `maxResolveWait: 0`, catch
+`ResolvingTimeout` and use its `retryAfter` and `requestId`. In Python,
+`Client(on_response=...)` receives a `ResponseInfo(status, headers,
+request_id)`, `blockspace.OPERATIONS` is the table, and `max_resolve_wait=0`
+does the same; there is no per-call cancellation (the client is synchronous;
+use `timeout`).
 
 ## Development
 

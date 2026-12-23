@@ -5,6 +5,7 @@ import json
 import httpx
 import pytest
 
+import blockspace
 from blockspace import BlockspaceError, Client, ResolvingTimeout
 
 PAGE = {"as_of_height": 1, "freshness": [], "total": None}
@@ -14,7 +15,7 @@ def block(h):
     return {"height": h, "hash": "00" * 32, "parent_hash": "00" * 32, "seen_at": "2026-12-09T21:14:02Z"}
 
 
-def scripted(*answers):
+def scripted(*answers, **extra):
     """A client whose transport answers in order and records the requests."""
     seen = []
     queue = list(answers)
@@ -32,6 +33,7 @@ def scripted(*answers):
         sleep=sleeps.append,
         max_resolve_wait=10,
         httpx_args={"transport": httpx.MockTransport(handle)},
+        **extra,
     )
     return client, seen, sleeps
 
@@ -193,3 +195,18 @@ def test_non_json_answers_are_blockspace_errors(status, body, code):
     assert err.value.code == code and err.value.status == status
     if status == 429:
         assert err.value.retry_after == 4.0
+
+
+def test_operations_exported():
+    assert blockspace.OPERATIONS["get_block"].group == "chain"
+    assert blockspace.OPERATIONS["list_batches"].test_only is True
+    assert blockspace.OPERATIONS["get_health"].keyed is False
+
+
+def test_on_response():
+    infos = []
+    client, _, _ = scripted((200, {**PAGE, "data": [], "next": None}, {"X-Request-Id": "req_9"}), on_response=infos.append)
+    client.btc.mainnet.chain.list_blocks(limit=1)
+    assert len(infos) == 1
+    assert infos[0].status == 200
+    assert infos[0].request_id == "req_9"

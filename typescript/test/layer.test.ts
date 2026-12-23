@@ -1,7 +1,7 @@
 // Network selection, retries, paging and errors, with a scripted fetch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BlockspaceError, Client, ResolvingTimeout } from "../src/index.js";
+import { BlockspaceError, Client, OPERATIONS, ResolvingTimeout } from "../src/index.js";
 
 type Answer = [number, unknown, Record<string, string>?];
 const META = { as_of_height: 1, freshness: [], total: null };
@@ -13,7 +13,7 @@ function scripted(...answers: Answer[]) {
   return scriptedWith({}, ...answers);
 }
 
-function scriptedWith(extra: { staffToken?: string }, ...answers: Answer[]) {
+function scriptedWith(extra: { staffToken?: string; maxResolveWait?: number }, ...answers: Answer[]) {
   const seen: { url: URL; init: RequestInit }[] = [];
   const sleeps: number[] = [];
   const fetch_ = async (url: string | URL | Request, init?: RequestInit) => {
@@ -160,4 +160,57 @@ test("type-level: no body where the contract has none", () => {
   const { client } = scripted();
   // @ts-expect-error getHealth takes no body
   void (() => client.platform.getHealth({ body: { junk: 1 } }));
+});
+
+test("a call can be aborted", async () => {
+  const fetch_ = (_u: unknown, init?: RequestInit) =>
+    new Promise<Response>((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason)));
+  const client = new Client({ baseUrl: "http://sdk.test", key: "bs_pub_k", fetch: fetch_ as typeof fetch });
+  const ac = new AbortController();
+  const p = client.btc.mainnet.fees.getFees(undefined, { signal: ac.signal });
+  ac.abort();
+  await assert.rejects(p, (e: unknown) => (e as Error).name === "AbortError");
+});
+
+test("an already-aborted signal sends nothing", async () => {
+  const { client, seen } = scripted(EMPTY);
+  await assert.rejects(client.btc.mainnet.fees.getFees(undefined, { signal: AbortSignal.abort() }), (e: unknown) => (e as Error).name === "AbortError");
+  assert.equal(seen.length, 0);
+});
+
+test("operation table exported", () => {
+  assert.equal(OPERATIONS.getBlock.method, "get");
+  assert.equal(OPERATIONS.getBlock.path, "/v1/{chain}/{network}/chain/blocks/{block}");
+  assert.equal(OPERATIONS.listBatches.testOnly, true);
+  assert.equal(OPERATIONS.getHealth.keyed, false);
+});
+
+test("response metadata", async () => {
+  const { client } = scripted([200, { ...META, data: [], next: null }, { "X-Request-Id": "req_9" }]);
+  let info: { status: number; requestId: string | null; headers: Headers } | undefined;
+  await client.btc.mainnet.chain.listBlocks({ limit: 1 }, { onResponse: (i) => (info = i) });
+  assert.equal(info!.status, 200);
+  assert.equal(info!.requestId, "req_9");
+  assert.equal(info!.headers.get("x-request-id"), "req_9");
+});
+
+test("maxResolveWait 0 surfaces resolving at once", async () => {
+  const { client, sleeps } = scriptedWith({ maxResolveWait: 0 }, RESOLVING);
+  await assert.rejects(client.btc.mainnet.analytics.listLandmarks(), (e: unknown) => e instanceof ResolvingTimeout && e.retryAfter === 3);
+  assert.deepEqual(sleeps, []);
+});
+
+test("legacy secret key warns in a browser", () => {
+  const g = globalThis as { document?: unknown };
+  const warn = console.warn;
+  const warnings: unknown[] = [];
+  g.document = {};
+  console.warn = (m: unknown) => void warnings.push(m);
+  try {
+    new Client({ baseUrl: "http://x", key: "bs_sk_x" });
+  } finally {
+    console.warn = warn;
+    delete g.document;
+  }
+  assert.equal(warnings.length, 1);
 });
