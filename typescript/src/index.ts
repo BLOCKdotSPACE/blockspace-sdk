@@ -246,7 +246,16 @@ export class Client {
   private async request(op: OperationInfo, pathAndQuery: string, body: unknown, options?: CallOptions): Promise<unknown> {
     const o = this.#options;
     const fetch_ = o.fetch ?? globalThis.fetch;
-    const sleep = o.sleep ?? ((s: number) => new Promise<void>((r) => setTimeout(r, s * 1000)));
+    const signal = options?.signal;
+    // The default wait ends as soon as the caller aborts; an injected sleep is the caller's own.
+    const sleep =
+      o.sleep ??
+      ((s: number) =>
+        new Promise<void>((resolve, reject) => {
+          const onAbort = () => (clearTimeout(timer), reject(signal!.reason));
+          const timer = setTimeout(() => (signal?.removeEventListener("abort", onAbort), resolve()), s * 1000);
+          signal?.addEventListener("abort", onAbort, { once: true });
+        }));
     const maxWait = o.maxResolveWait ?? 60;
     // Each route gets only the credentials its contract security names.
     const headers: Record<string, string> = { accept: "application/json" };

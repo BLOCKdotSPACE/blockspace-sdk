@@ -199,6 +199,7 @@ def test_non_json_answers_are_blockspace_errors(status, body, code):
 
 def test_operations_exported():
     assert blockspace.OPERATIONS["get_block"].group == "chain"
+    assert isinstance(blockspace.OPERATIONS["get_block"], blockspace.Op)
     assert blockspace.OPERATIONS["list_batches"].test_only is True
     assert blockspace.OPERATIONS["get_health"].keyed is False
 
@@ -210,3 +211,4 @@ def test_on_response():
     assert len(infos) == 1
     assert infos[0].status == 200
     assert infos[0].request_id == "req_9"
+    assert infos[0].headers["X-Request-Id"] == "req_9"

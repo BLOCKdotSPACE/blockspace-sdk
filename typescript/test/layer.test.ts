@@ -214,3 +214,13 @@ test("legacy secret key warns in a browser", () => {
   }
   assert.equal(warnings.length, 1);
 });
+
+test("an abort during a 202 wait ends the call at once", async () => {
+  const client = new Client({ baseUrl: "http://sdk.test/", key: "bs_pub_k", fetch: (async () => new Response(JSON.stringify(RESOLVING[1]), { status: 202, headers: { "Retry-After": "30" } })) as typeof fetch });
+  const ac = new AbortController();
+  const p = client.btc.mainnet.analytics.listLandmarks(undefined, { signal: ac.signal });
+  setTimeout(() => ac.abort(), 20);
+  const t0 = Date.now();
+  await assert.rejects(p, (e: unknown) => (e as Error).name === "AbortError");
+  assert.ok(Date.now() - t0 < 5000);
+});
