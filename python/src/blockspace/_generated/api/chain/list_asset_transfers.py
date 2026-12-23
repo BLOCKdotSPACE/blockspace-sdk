@@ -133,7 +133,10 @@ def sync_detailed(
 ) -> Response[Error | TransferPage]:
     """List an asset's transfers
 
-     Movements of one asset, newest first by default.
+     Movements of one asset, newest first by default. Coverage. Transfers are materialized per source
+    from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the
+    last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh
+    began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListAssetTransfersChain):
@@ -188,7 +191,10 @@ def sync(
 ) -> Error | TransferPage | None:
     """List an asset's transfers
 
-     Movements of one asset, newest first by default.
+     Movements of one asset, newest first by default. Coverage. Transfers are materialized per source
+    from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the
+    last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh
+    began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListAssetTransfersChain):
@@ -238,7 +244,10 @@ async def asyncio_detailed(
 ) -> Response[Error | TransferPage]:
     """List an asset's transfers
 
-     Movements of one asset, newest first by default.
+     Movements of one asset, newest first by default. Coverage. Transfers are materialized per source
+    from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the
+    last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh
+    began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListAssetTransfersChain):
@@ -291,7 +300,10 @@ async def asyncio(
 ) -> Error | TransferPage | None:
     """List an asset's transfers
 
-     Movements of one asset, newest first by default.
+     Movements of one asset, newest first by default. Coverage. Transfers are materialized per source
+    from when its refresh started; on btc mainnet, inscription transfers cover a rolling window of the
+    last 30 days (about 4,320 blocks), and BRC-20 and rune transfers start at the height their refresh
+    began (no earlier history yet). `GET …/chain/sources` shows each source's indexed height.
 
     Args:
         chain (ListAssetTransfersChain):

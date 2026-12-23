@@ -638,6 +638,20 @@ export const OPERATIONS = {
     "paged": false,
     "body": false
   },
+  "getTransactionStatus": {
+    "group": "wallet",
+    "method": "get",
+    "path": "/v1/{chain}/{network}/wallet/transactions/{txid}/status",
+    "scoped": true,
+    "testOnly": false,
+    "keyed": true,
+    "bearer": null,
+    "pathParams": [
+      "txid"
+    ],
+    "paged": false,
+    "body": false
+  },
   "listAddressBalances": {
     "group": "chain",
     "method": "get",
@@ -1221,6 +1235,30 @@ export const OPERATIONS = {
     ],
     "paged": false,
     "body": false
+  },
+  "submitPackage": {
+    "group": "broadcast",
+    "method": "post",
+    "path": "/v1/{chain}/{network}/broadcast/package",
+    "scoped": true,
+    "testOnly": false,
+    "keyed": true,
+    "bearer": null,
+    "pathParams": [],
+    "paged": false,
+    "body": true
+  },
+  "testTransactions": {
+    "group": "broadcast",
+    "method": "post",
+    "path": "/v1/{chain}/{network}/broadcast/test",
+    "scoped": true,
+    "testOnly": false,
+    "keyed": true,
+    "bearer": null,
+    "pathParams": [],
+    "paged": false,
+    "body": true
   },
   "uploadMedia": {
     "group": "inscribe",

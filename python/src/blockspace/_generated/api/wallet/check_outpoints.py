@@ -110,8 +110,7 @@ def sync_detailed(
     """Check outpoints before spending
 
      Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats.
-    Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it
-    answers 501 `not_available` for now.
+    Only `indexed: true` answers are definite. A read: a publishable key may call it.
 
     Args:
         chain (CheckOutpointsChain):
@@ -149,8 +148,7 @@ def sync(
     """Check outpoints before spending
 
      Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats.
-    Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it
-    answers 501 `not_available` for now.
+    Only `indexed: true` answers are definite. A read: a publishable key may call it.
 
     Args:
         chain (CheckOutpointsChain):
@@ -183,8 +181,7 @@ async def asyncio_detailed(
     """Check outpoints before spending
 
      Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats.
-    Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it
-    answers 501 `not_available` for now.
+    Only `indexed: true` answers are definite. A read: a publishable key may call it.
 
     Args:
         chain (CheckOutpointsChain):
@@ -220,8 +217,7 @@ async def asyncio(
     """Check outpoints before spending
 
      Whether each output carries inscriptions or runes, so a wallet does not spend them as plain sats.
-    Only `indexed: true` answers are definite. A read: a publishable key may call it. On mainnet it
-    answers 501 `not_available` for now.
+    Only `indexed: true` answers are definite. A read: a publishable key may call it.
 
     Args:
         chain (CheckOutpointsChain):
