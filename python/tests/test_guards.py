@@ -48,6 +48,7 @@ def test_guard_refuses_mainnet_writes(violations, method, path):
         ("GET", "/v1/btc/mainnet/chain/blocks"),
         ("HEAD", "/v1/btc/mainnet/fees"),
         ("POST", "/v1/btc/mainnet/wallet/outpoints"),
+        ("POST", "/api/v1/btc/mainnet/wallet/outpoints"),
         ("POST", "/v1/btc/testnet4/broadcast"),
         ("POST", "/v1/btc/signet/psbt/inscriptions"),
         ("POST", "/v1/fund"),

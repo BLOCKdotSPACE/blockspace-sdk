@@ -171,7 +171,7 @@ def plan(net, wallet_key, reveal_key, fee_rate, funding):
 
 def test_psbt_builds_commit_and_reveal(plan, funding):
     assert len(plan.unsigned_psbts) == 2
-    assert plan.required_sats + plan.plan.totals.commit_fee_sats <= funding.value_sats
+    assert plan.required_sats <= funding.value_sats  # commit outputs plus commit fee
     assert plan.inscription_ids == [f"{plan.plan.reveals[0].txid}i0"]
 
 

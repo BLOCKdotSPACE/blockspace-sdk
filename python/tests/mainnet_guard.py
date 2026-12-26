@@ -15,8 +15,9 @@ from typing import Any
 
 import httpx
 
-# The only POST on a mainnet path that reads: checking outpoints changes nothing.
-READ_POSTS = re.compile(r"/v1/[a-z0-9]+/mainnet/wallet/outpoints")
+# The only POST on a mainnet path that reads: checking outpoints changes nothing
+# (matched at the end, so a gateway under a path prefix still passes it).
+READ_POSTS = re.compile(r"/v1/[a-z0-9]+/mainnet/wallet/outpoints$")
 
 violations: list[str] = []
 
@@ -30,7 +31,7 @@ def check(request: httpx.Request) -> None:
     if "mainnet" not in (segment.lower() for segment in path.split("/")):
         return
     method = request.method.upper()
-    if method in ("GET", "HEAD") or (method == "POST" and READ_POSTS.fullmatch(path)):
+    if method in ("GET", "HEAD") or (method == "POST" and READ_POSTS.search(path)):
         return
     message = f"{method} {path}: mainnet is read-only in every test tier"
     violations.append(message)

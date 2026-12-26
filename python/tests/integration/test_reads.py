@@ -36,7 +36,9 @@ class Samples:
         try:
             rows = read(**kwargs).data
         except BlockspaceError as e:
-            pytest.skip(f"no {what} sample on {self.net.name}: {e}")
+            if (e.status, e.code) in NOT_OFFERED:
+                pytest.skip(f"no {what} sample on {self.net.name}: {e}")
+            pytest.fail(f"cannot read a {what} sample on {self.net.name}: {e}")
         if not rows:
             pytest.skip(f"no {what} on {self.net.name} to read")
         return rows[0]
@@ -88,7 +90,9 @@ class Samples:
         try:
             return self.net.analytics.get_analytics_summary().data.derive_height
         except BlockspaceError as e:
-            pytest.skip(f"no analytics height on {self.net.name}: {e}")
+            if (e.status, e.code) in NOT_OFFERED:
+                pytest.skip(f"no analytics height on {self.net.name}: {e}")
+            pytest.fail(f"cannot read the analytics height on {self.net.name}: {e}")
 
     @cached_property
     def token(self):
