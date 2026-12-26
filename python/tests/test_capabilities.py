@@ -5,6 +5,8 @@ import pytest
 import blockspace
 from blockspace import BlockspaceError, Client, models
 
+pytestmark = pytest.mark.unit
+
 PSBT_REQUEST = {
     "items": [
         {

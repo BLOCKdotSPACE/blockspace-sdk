@@ -8,6 +8,8 @@ import pytest
 import blockspace
 from blockspace import BlockspaceError, Client, ResolvingTimeout
 
+pytestmark = pytest.mark.unit
+
 PAGE = {"as_of_height": 1, "freshness": [], "total": None}
 
 

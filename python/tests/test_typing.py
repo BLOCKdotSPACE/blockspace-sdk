@@ -2,7 +2,11 @@
 surface has static types. An unused `type: ignore` is itself an error under
 --strict, so each ignore below asserts that the line does not type-check."""
 
+import pytest
+
 from blockspace import Client, models
+
+pytestmark = pytest.mark.unit
 
 
 def usage(client: Client) -> None:

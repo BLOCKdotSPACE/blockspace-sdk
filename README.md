@@ -150,10 +150,44 @@ nix develop
 just tools          # pinned generators and the Prism mock
 just generate       # regenerate both SDKs from contract/
 just check-drift    # what CI runs: contract checksum + generated code up to date
-just test           # pytest + mypy --strict, node:test + tsc --strict, against the mock
+just test           # pytest (unit tier) + mypy --strict, node:test + tsc --strict, against the mock
+just test-integration | just test-e2e   # against a live gateway (see Tests)
 just mock           # the contract on http://127.0.0.1:4010
 just update-contract <backend-core ref>
 ```
+
+### Tests
+
+Three Python tiers, chosen by pytest marker; every test carries exactly one.
+Each test is one capability (`test_chain[mainnet-list_blocks]`,
+`test_broadcast_is_idempotent[testnet4]`), so a JUnit report
+(`--junitxml=…`, any tier) reads as a pass/fail per capability.
+
+| Tier | Recipe | Needs | What it proves |
+|---|---|---|---|
+| `unit` | `just test-unit` (CI: `just test`) | nothing | the SDK layer against the Prism mock; the guards below |
+| `integration` | `just test-integration` | `BLOCKSPACE_BASE_URL`, `BLOCKSPACE_API_KEY` | every `chain`, `analytics`, `wallet` and `fees` read on mainnet, testnet4 and signet, plus `platform` |
+| `e2e` | `just test-e2e` | also `TREASURY_URL`, `TREASURY_TOKEN`; `BLOCKSPACE_USER_TOKEN` optional | on testnet4 and signet: a throwaway key funded by the testnet treasury, wallet reads of it, `psbt` estimate and build, local signing, `broadcast` dry run, broadcast and re-broadcast, `inscribe` sign-in (BIP-322), a batch and its payment |
+
+Without its variables a tier skips. A read the gateway does not offer on a
+network (`404 capability_unavailable`, `501 not_available`) skips with that
+reason. `inscribe` signs in wallet-only unless `BLOCKSPACE_USER_TOKEN` (an end
+user's token) is set, in which case the wallet is linked to that user; a
+wallet-only token covers batches only. A treasury or gateway behind a private
+CA needs `SSL_CERT_FILE` pointing at a bundle that holds it.
+
+The key needs the read scopes (`chain`, `analytics`, `wallet`, `fees`) on
+every network and, for e2e, `psbt`, `broadcast` and `inscribe` on testnet4
+and signet only.
+
+**Mainnet is read-only in every tier.** `python/tests/mainnet_guard.py` wraps
+every httpx request of the test process: on a mainnet path only GET, HEAD and
+the outpoint check pass; any other request is refused before it is sent, and
+the session fails even if a test catches the refusal. The write flows are
+parametrized over testnet4 and signet only, and the treasury has no mainnet.
+
+`just test-typescript-smoke` runs one read per capability and network
+through the TypeScript SDK, with the same two variables.
 
 Generated code (`python/src/blockspace/_generated/`, `*/operations.*`,
 `typescript/src/schema.ts`) is never edited by hand. Releasing: `docs/RELEASING.md`.

@@ -1,7 +1,9 @@
 # Blockspace SDKs. Enter the dev shell first: `nix develop` (or prefix `nix develop -c`).
 #   just generate        regenerate both SDKs from contract/platform.openapi.yaml
 #   just check-drift     fail if the contract pin or the generated code is stale
-#   just test            both SDKs' tests against the Prism mock, plus strict type checks
+#   just test            both SDKs' tests against the Prism mock, plus strict type checks (unit tier)
+#   just test-unit | test-integration | test-e2e [pytest args]   one Python tier
+#   just test-typescript-smoke                                    TypeScript reads against a live gateway
 #   just mock            serve the contract on http://127.0.0.1:4010
 #   just update-contract <backend-core ref>   vendor a new contract (needs gh access to backend-core)
 
@@ -30,7 +32,22 @@ check-drift: generate
     git diff --exit-code --stat HEAD || { echo "::error::generated code is stale: run 'just generate' and commit"; exit 1; }
 
 test-python:
-    cd python && uv sync -q --frozen && uv run -q mypy && uv run -q pytest -q
+    cd python && uv sync -q --frozen && uv run -q mypy && uv run -q pytest -q -m unit
+
+# The Python test tiers (pytest markers; README "Tests"). Extra arguments go to
+# pytest, relative to python/: `just test-integration --junitxml=../integration.xml`.
+test-unit *args:
+    cd python && uv sync -q --frozen && uv run -q pytest -m unit {{args}}
+
+test-integration *args:
+    cd python && uv sync -q --frozen && uv run -q pytest -m integration -rs {{args}}
+
+test-e2e *args:
+    cd python && uv sync -q --frozen && uv run -q pytest -m e2e -rs {{args}}
+
+# The TypeScript smoke test of the reads (BLOCKSPACE_BASE_URL, BLOCKSPACE_API_KEY).
+test-typescript-smoke:
+    cd typescript && npm run -s test:integration
 
 test-typescript:
     cd typescript && npm run -s build && npm test
