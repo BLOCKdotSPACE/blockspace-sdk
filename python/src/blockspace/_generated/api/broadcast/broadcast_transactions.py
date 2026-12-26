@@ -118,7 +118,8 @@ def sync_detailed(
 
     Broadcasting is idempotent by txid: a transaction the node already
     has (in the mempool or confirmed) is reported as `already_known`,
-    not as an error.
+    not as an error. It is still handed to the node again, which
+    re-announces a mempool transaction to its peers.
 
     Mainnet broadcast has a tighter rate limit than the test networks.
 
@@ -166,7 +167,8 @@ def sync(
 
     Broadcasting is idempotent by txid: a transaction the node already
     has (in the mempool or confirmed) is reported as `already_known`,
-    not as an error.
+    not as an error. It is still handed to the node again, which
+    re-announces a mempool transaction to its peers.
 
     Mainnet broadcast has a tighter rate limit than the test networks.
 
@@ -209,7 +211,8 @@ async def asyncio_detailed(
 
     Broadcasting is idempotent by txid: a transaction the node already
     has (in the mempool or confirmed) is reported as `already_known`,
-    not as an error.
+    not as an error. It is still handed to the node again, which
+    re-announces a mempool transaction to its peers.
 
     Mainnet broadcast has a tighter rate limit than the test networks.
 
@@ -255,7 +258,8 @@ async def asyncio(
 
     Broadcasting is idempotent by txid: a transaction the node already
     has (in the mempool or confirmed) is reported as `already_known`,
-    not as an error.
+    not as an error. It is still handed to the node again, which
+    re-announces a mempool transaction to its peers.
 
     Mainnet broadcast has a tighter rate limit than the test networks.
 
