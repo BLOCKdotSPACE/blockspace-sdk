@@ -22,7 +22,12 @@ class Brc20Transfer:
         block_height (int):
         txid (str): A transaction id, 64 lowercase hex characters (display byte order).
         event_type (str): `deploy-inscribe`, `mint-inscribe`, `transfer-inscribe`, `transfer-transfer`.
-        operation (Brc20TransferOperation):
+        operation (Brc20TransferOperation): `deploy`, `mint` and `transfer_inscribe` (inscribing a transfer) are
+            the inscribe events. A sent transfer inscription is, as the indexer
+            decides it: `transfer` (to an address), `fee` (spent as fee: the
+            amount returns to the sender, so it is not a debit, and `to_*` are
+            null), `burn` (to a bare OP_RETURN) or `prog_deposit` (to the
+            BRC20PROG OP_RETURN; a burn before the brc20-prog activation).
         inscription_id (str):
         inscription_number (int):
         tick (str):

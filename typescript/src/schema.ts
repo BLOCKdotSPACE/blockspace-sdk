@@ -35,7 +35,10 @@ export interface paths {
          * Platform health
          * @description Status of every capability on every network. `unavailable` means the
          *     capability is not offered there (for example `inscribe` on mainnet);
-         *     `down` means its upstream is not answering. Upstream names and
+         *     `down` means its upstream is not answering; `degraded` means it answers
+         *     with errors, a request of that capability was refused with
+         *     `503 upstream_unavailable` in the last five minutes, or (wallet) most
+         *     of its reads are not available on that network yet. Upstream names and
          *     addresses are never shown.
          */
         get: operations["getHealth"];
@@ -307,7 +310,8 @@ export interface paths {
          *
          *     Broadcasting is idempotent by txid: a transaction the node already
          *     has (in the mempool or confirmed) is reported as `already_known`,
-         *     not as an error.
+         *     not as an error. It is still handed to the node again, which
+         *     re-announces a mempool transaction to its peers.
          *
          *     Mainnet broadcast has a tighter rate limit than the test networks.
          */
@@ -2954,8 +2958,16 @@ export interface components {
             txid: components["schemas"]["Txid"];
             /** @description `deploy-inscribe`, `mint-inscribe`, `transfer-inscribe`, `transfer-transfer`. */
             event_type: string;
-            /** @enum {string} */
-            operation: "deploy" | "mint" | "transfer";
+            /**
+             * @description `deploy`, `mint` and `transfer_inscribe` (inscribing a transfer) are
+             *     the inscribe events. A sent transfer inscription is, as the indexer
+             *     decides it: `transfer` (to an address), `fee` (spent as fee: the
+             *     amount returns to the sender, so it is not a debit, and `to_*` are
+             *     null), `burn` (to a bare OP_RETURN) or `prog_deposit` (to the
+             *     BRC20PROG OP_RETURN; a burn before the brc20-prog activation).
+             * @enum {string}
+             */
+            operation: "deploy" | "mint" | "transfer_inscribe" | "transfer" | "fee" | "burn" | "prog_deposit";
             inscription_id: string;
             inscription_number: number;
             tick: string;
@@ -6421,8 +6433,8 @@ export interface operations {
                 txid?: components["schemas"]["Txid"];
                 /** @description Only events of this inscription. */
                 inscription_id?: string;
-                /** @description Only this operation. */
-                operation?: "deploy" | "mint" | "transfer";
+                /** @description Only this operation (see Brc20Transfer.operation). */
+                operation?: "deploy" | "mint" | "transfer_inscribe" | "transfer" | "fee" | "burn" | "prog_deposit";
                 /** @description Only rows at or above this block height. */
                 from_height?: number;
                 /** @description Only rows at or below this block height. */

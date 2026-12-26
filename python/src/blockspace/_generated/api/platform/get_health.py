@@ -58,7 +58,10 @@ def sync_detailed(
 
      Status of every capability on every network. `unavailable` means the
     capability is not offered there (for example `inscribe` on mainnet);
-    `down` means its upstream is not answering. Upstream names and
+    `down` means its upstream is not answering; `degraded` means it answers
+    with errors, a request of that capability was refused with
+    `503 upstream_unavailable` in the last five minutes, or (wallet) most
+    of its reads are not available on that network yet. Upstream names and
     addresses are never shown.
 
     Raises:
@@ -86,7 +89,10 @@ def sync(
 
      Status of every capability on every network. `unavailable` means the
     capability is not offered there (for example `inscribe` on mainnet);
-    `down` means its upstream is not answering. Upstream names and
+    `down` means its upstream is not answering; `degraded` means it answers
+    with errors, a request of that capability was refused with
+    `503 upstream_unavailable` in the last five minutes, or (wallet) most
+    of its reads are not available on that network yet. Upstream names and
     addresses are never shown.
 
     Raises:
@@ -110,7 +116,10 @@ async def asyncio_detailed(
 
      Status of every capability on every network. `unavailable` means the
     capability is not offered there (for example `inscribe` on mainnet);
-    `down` means its upstream is not answering. Upstream names and
+    `down` means its upstream is not answering; `degraded` means it answers
+    with errors, a request of that capability was refused with
+    `503 upstream_unavailable` in the last five minutes, or (wallet) most
+    of its reads are not available on that network yet. Upstream names and
     addresses are never shown.
 
     Raises:
@@ -136,7 +145,10 @@ async def asyncio(
 
      Status of every capability on every network. `unavailable` means the
     capability is not offered there (for example `inscribe` on mainnet);
-    `down` means its upstream is not answering. Upstream names and
+    `down` means its upstream is not answering; `degraded` means it answers
+    with errors, a request of that capability was refused with
+    `503 upstream_unavailable` in the last five minutes, or (wallet) most
+    of its reads are not available on that network yet. Upstream names and
     addresses are never shown.
 
     Raises:

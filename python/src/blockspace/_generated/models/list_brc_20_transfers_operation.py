@@ -1,11 +1,17 @@
 from typing import Literal
 
-ListBrc20TransfersOperation = Literal["deploy", "mint", "transfer"]
+ListBrc20TransfersOperation = Literal[
+    "burn", "deploy", "fee", "mint", "prog_deposit", "transfer", "transfer_inscribe"
+]
 
 LIST_BRC_20_TRANSFERS_OPERATION_VALUES: set[ListBrc20TransfersOperation] = {
+    "burn",
     "deploy",
+    "fee",
     "mint",
+    "prog_deposit",
     "transfer",
+    "transfer_inscribe",
 }
 
 

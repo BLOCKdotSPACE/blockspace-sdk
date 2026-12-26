@@ -37,6 +37,7 @@ info:
       minted for and have low rate limits. They may ship in a browser.
     - **Secret keys** (`bs_sec_…`) may carry any scope and are for servers only.
       `psbt`, `broadcast` and `inscribe` need a secret key.
+    - Keys minted before the bs_pub_/bs_sec_ prefixes (bs_pk_/bs_sk_) keep working.
 
     Scopes are `<capability>:<network>`, for example `chain:mainnet`,
     `psbt:mainnet` or `inscribe:testnet4`, and match the path prefix
@@ -85,6 +86,8 @@ servers:
     description: Local mock server (`just mock`), answers with the examples in this document
   - url: https://api.block.space
     description: Public beta (proposed hostname, spec open item 1; not live yet)
+  - url: https://platform.app.staging.ny.blkspc.dev
+    description: Staging gateway (test networks; company VPN only)
 
 security:
   - PublishableKey: []
@@ -137,7 +140,10 @@ paths:
       description: |
         Status of every capability on every network. `unavailable` means the
         capability is not offered there (for example `inscribe` on mainnet);
-        `down` means its upstream is not answering. Upstream names and
+        `down` means its upstream is not answering; `degraded` means it answers
+        with errors, a request of that capability was refused with
+        `503 upstream_unavailable` in the last five minutes, or (wallet) most
+        of its reads are not available on that network yet. Upstream names and
         addresses are never shown.
       responses:
         '200':
@@ -644,7 +650,8 @@ paths:
 
         Broadcasting is idempotent by txid: a transaction the node already
         has (in the mempool or confirmed) is reported as `already_known`,
-        not as an error.
+        not as an error. It is still handed to the node again, which
+        re-announces a mempool transaction to its peers.
 
         Mainnet broadcast has a tighter rate limit than the test networks.
       security:
@@ -1602,7 +1609,7 @@ paths:
       - {name: address, in: query, description: Only events from or to this address., schema: {type: string, maxLength: 130}}
       - {name: txid, in: query, description: Only events in this transaction., schema: {$ref: '#/components/schemas/Txid'}}
       - {name: inscription_id, in: query, description: Only events of this inscription., schema: {type: string, maxLength: 80}}
-      - {name: operation, in: query, description: Only this operation., schema: {type: string, enum: [deploy, mint, transfer]}}
+      - {name: operation, in: query, description: Only this operation (see Brc20Transfer.operation)., schema: {type: string, enum: [deploy, mint, transfer_inscribe, transfer, fee, burn, prog_deposit]}}
       - {name: from_height, in: query, description: Only rows at or above this block height., schema: {type: integer, minimum: 0}}
       - {name: to_height, in: query, description: Only rows at or below this block height., schema: {type: integer, minimum: 0}}
       - {name: order, in: query, description: Block-height order., schema: {type: string, enum: [asc, desc], default: desc}}
@@ -4228,12 +4235,12 @@ components:
       description: |
         A publishable key (`bs_pub_…`): read scopes only, locked to its allowed
         origins (a request with another `Origin` gets `403 origin_not_allowed`),
-        low rate limit. Safe to ship in a browser.
+        low rate limit. Safe to ship in a browser. Keys minted before the bs_pub_/bs_sec_ prefixes (bs_pk_/bs_sk_) keep working.
     SecretKey:
       type: apiKey
       in: header
       name: X-Blockspace-Key
-      description: 'A secret key (`bs_sec_…`) with any scope, higher limits. Server-side only; never ship it to a browser.'
+      description: 'A secret key (`bs_sec_…`) with any scope, higher limits. Server-side only; never ship it to a browser. Keys minted before the bs_pub_/bs_sec_ prefixes (bs_pk_/bs_sk_) keep working.'
     UserToken:
       type: http
       scheme: bearer
@@ -5109,7 +5116,16 @@ components:
         block_height: {type: integer}
         txid: {$ref: '#/components/schemas/Txid'}
         event_type: {type: string, description: '`deploy-inscribe`, `mint-inscribe`, `transfer-inscribe`, `transfer-transfer`.'}
-        operation: {type: string, enum: [deploy, mint, transfer]}
+        operation:
+          type: string
+          enum: [deploy, mint, transfer_inscribe, transfer, fee, burn, prog_deposit]
+          description: |
+            `deploy`, `mint` and `transfer_inscribe` (inscribing a transfer) are
+            the inscribe events. A sent transfer inscription is, as the indexer
+            decides it: `transfer` (to an address), `fee` (spent as fee: the
+            amount returns to the sender, so it is not a debit, and `to_*` are
+            null), `burn` (to a bare OP_RETURN) or `prog_deposit` (to the
+            BRC20PROG OP_RETURN; a burn before the brc20-prog activation).
         inscription_id: {type: string}
         inscription_number: {type: integer}
         tick: {type: string}
