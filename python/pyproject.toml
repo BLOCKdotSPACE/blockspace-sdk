@@ -26,6 +26,13 @@ packages = ["src/blockspace"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Every test carries exactly one tier (tests/conftest.py refuses one without).
+addopts = ["--strict-markers"]
+markers = [
+  "unit: no network beyond the local Prism mock; what CI runs",
+  "integration: every read on every network against a live gateway (BLOCKSPACE_BASE_URL, BLOCKSPACE_API_KEY)",
+  "e2e: the write flows on testnet4 and signet with treasury-funded coins (also TREASURY_URL, TREASURY_TOKEN)",
+]
 
 [tool.mypy]
 strict = true
@@ -37,4 +44,5 @@ module = ["blockspace._generated.*"]
 ignore_errors = true
 
 [dependency-groups]
-dev = ["pytest==8.4.2", "mypy==1.18.2"]
+# embit signs the e2e tier's test-network transactions and BIP-322 sign-ins; never a dependency of the SDK.
+dev = ["pytest==8.4.2", "mypy==1.18.2", "embit==0.8.0"]
