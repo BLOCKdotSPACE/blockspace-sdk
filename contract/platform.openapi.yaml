@@ -87,7 +87,7 @@ servers:
   - url: https://api.block.space
     description: Public beta (proposed hostname, spec open item 1; not live yet)
   - url: https://platform.app.staging.ny.blkspc.dev
-    description: Staging gateway (test networks; company VPN only)
+    description: "Staging gateway (btc testnet4 and signet, plus btc mainnet: reads, psbt and broadcast; company VPN only)"
 
 security:
   - PublishableKey: []
