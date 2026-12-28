@@ -279,11 +279,14 @@ def test_inscribe_counts_batches(signed_in, batch):
 
 def test_inscribe_batch_sees_its_payment(signed_in, network, batch, treasury):
     _, user_net, _ = signed_in
-    treasury(network, batch.payment_address, batch.total_required_sats)
+    txid = treasury(network, batch.payment_address, batch.total_required_sats)
 
-    def moved():
+    # The ledger funds a batch at 1 confirmation, so the status is not the payment signal.
+    def seen():
         current = user_net.inscribe.get_batch(batch_id=batch.id)
-        return current if current.status != "pending" else None
+        paid = any(p.txid == txid for p in current.payments)
+        return current if paid or current.status != "pending" else None
 
-    current = wait_for(f"batch {batch.id} to leave pending", moved, timeout=300, every=10)
+    current = wait_for(f"batch {batch.id} to see the payment {txid}", seen, every=10)
     assert current.status != "failed", current.failed_reason
+    assert sum(p.value_sats for p in current.payments if p.txid == txid) >= batch.total_required_sats
